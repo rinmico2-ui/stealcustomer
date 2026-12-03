@@ -21,10 +21,10 @@ type PlotParts = {
 
 -- Four symmetric plots around the plaza. Index order is unchanged.
 local PLOT_CENTERS = {
-	Vector3.new(-52, 0, -52),
-	Vector3.new(52, 0, -52),
-	Vector3.new(-52, 0, 52),
-	Vector3.new(52, 0, 52),
+	Vector3.new(-60, 0, -60),
+	Vector3.new(60, 0, -60),
+	Vector3.new(-60, 0, 60),
+	Vector3.new(60, 0, 60),
 }
 
 -- +1 faces toward the plaza from the north side, -1 from the south side.
@@ -32,12 +32,14 @@ local PLOT_FACINGS = { 1, 1, -1, -1 }
 local PLOT_COUNT = math.min(GameConfig.MaxPlayers, #PLOT_CENTERS)
 
 -- Reserved land for each plot. Identical for all four.
-local STARTER_SIZE = Vector2.new(18, 14)
+local STARTER_SIZE = Vector2.new(26, 20)
 local LEVEL2_SIZE = Vector2.new(30, 24)
 local LEVEL3_SIZE = Vector2.new(44, 36)
 
 local Palette = {
-	Ground = Color3.fromRGB(232, 234, 232),
+	Ground = Color3.fromRGB(126, 176, 112),
+	FlowerPink = Color3.fromRGB(255, 168, 196),
+	FlowerGold = Color3.fromRGB(255, 222, 130),
 	ConcreteWhite = Color3.fromRGB(245, 246, 244),
 	ConcreteLight = Color3.fromRGB(214, 218, 220),
 	ConcreteDark = Color3.fromRGB(178, 184, 188),
@@ -136,7 +138,44 @@ local function ensureFolder(name: string, parent: Instance): Folder
 end
 
 local function buildRoads(decor: Folder)
-	block("Ground", Vector3.new(210, 1, 210), Vector3.new(0, -0.5, 0), Palette.Ground, nil, decor)
+	block("Ground", Vector3.new(210, 1, 210), Vector3.new(0, -0.5, 0), Palette.Ground, Enum.Material.Grass, decor)
+
+	local meadowSpots = {
+		Vector3.new(-18, 0, -56),
+		Vector3.new(18, 0, -56),
+		Vector3.new(-18, 0, 56),
+		Vector3.new(18, 0, 56),
+		Vector3.new(-56, 0, -18),
+		Vector3.new(-56, 0, 18),
+		Vector3.new(56, 0, -18),
+		Vector3.new(56, 0, 18),
+		Vector3.new(-22, 0, -70),
+		Vector3.new(22, 0, 70),
+	}
+	for patchIndex, spot in ipairs(meadowSpots) do
+		block(
+			`MeadowPatch_{patchIndex}`,
+			Vector3.new(16, 0.06, 16),
+			spot + Vector3.new(0, 0.03, 0),
+			patchIndex % 2 == 0 and Palette.Green or Palette.GreenDark,
+			Enum.Material.Grass,
+			decor,
+			0.1
+		).CanCollide =
+			false
+
+		for bloom = 1, 3 do
+			orb(
+				`MeadowFlower_{patchIndex}_{bloom}`,
+				0.8,
+				spot + Vector3.new(-4 + (bloom - 1) * 4, 0.4, 0),
+				bloom % 2 == 0 and Palette.FlowerPink or Palette.FlowerGold,
+				nil,
+				decor,
+				0
+			)
+		end
+	end
 
 	-- Inner ring road only spans the gaps between plots; it never crosses reserved land.
 	block("RoadNorth", Vector3.new(68, 0.08, 8), Vector3.new(0, 0.05, -40), Palette.ConcreteDark, nil, decor)
@@ -145,16 +184,16 @@ local function buildRoads(decor: Folder)
 	block("RoadEast", Vector3.new(8, 0.08, 68), Vector3.new(40, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
 	-- Outer ring sits beyond every plot's level-3 boundary.
-	block("OuterRoadNorth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, -78), Palette.ConcreteDark, nil, decor)
-	block("OuterRoadSouth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, 78), Palette.ConcreteDark, nil, decor)
-	block("OuterRoadWest", Vector3.new(8, 0.08, 180), Vector3.new(-78, 0.05, 0), Palette.ConcreteDark, nil, decor)
-	block("OuterRoadEast", Vector3.new(8, 0.08, 180), Vector3.new(78, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadNorth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, -88), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadSouth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, 88), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadWest", Vector3.new(8, 0.08, 180), Vector3.new(-88, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadEast", Vector3.new(8, 0.08, 180), Vector3.new(88, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
 	-- Connectors run through the open gaps between plots.
-	block("ConnectorNorth", Vector3.new(8, 0.08, 38), Vector3.new(0, 0.05, -59), Palette.ConcreteDark, nil, decor)
-	block("ConnectorSouth", Vector3.new(8, 0.08, 38), Vector3.new(0, 0.05, 59), Palette.ConcreteDark, nil, decor)
-	block("ConnectorWest", Vector3.new(38, 0.08, 8), Vector3.new(-59, 0.05, 0), Palette.ConcreteDark, nil, decor)
-	block("ConnectorEast", Vector3.new(38, 0.08, 8), Vector3.new(59, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("ConnectorNorth", Vector3.new(8, 0.08, 44), Vector3.new(0, 0.05, -66), Palette.ConcreteDark, nil, decor)
+	block("ConnectorSouth", Vector3.new(8, 0.08, 44), Vector3.new(0, 0.05, 66), Palette.ConcreteDark, nil, decor)
+	block("ConnectorWest", Vector3.new(44, 0.08, 8), Vector3.new(-66, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("ConnectorEast", Vector3.new(44, 0.08, 8), Vector3.new(66, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
 	-- Sidewalks on the inner edge of the ring road.
 	block("WalkNorth", Vector3.new(68, 0.1, 3), Vector3.new(0, 0.1, -34.5), Palette.ConcreteLight, nil, decor)
@@ -206,14 +245,48 @@ local function buildRoads(decor: Folder)
 			false
 	end
 
-	-- Pedestrian spurs from the inner ring road to every plot entrance.
+	-- Modern raised curbs around the inner ring road.
+	block("CurbNorthOuter", Vector3.new(68, 0.3, 0.5), Vector3.new(0, 0.2, -44.5), Palette.ConcreteWhite, nil, decor)
+	block("CurbNorthInner", Vector3.new(68, 0.3, 0.5), Vector3.new(0, 0.2, -35.5), Palette.ConcreteWhite, nil, decor)
+	block("CurbSouthOuter", Vector3.new(68, 0.3, 0.5), Vector3.new(0, 0.2, 44.5), Palette.ConcreteWhite, nil, decor)
+	block("CurbSouthInner", Vector3.new(68, 0.3, 0.5), Vector3.new(0, 0.2, 35.5), Palette.ConcreteWhite, nil, decor)
+	block("CurbWestOuter", Vector3.new(0.5, 0.3, 68), Vector3.new(-44.5, 0.2, 0), Palette.ConcreteWhite, nil, decor)
+	block("CurbWestInner", Vector3.new(0.5, 0.3, 68), Vector3.new(-35.5, 0.2, 0), Palette.ConcreteWhite, nil, decor)
+	block("CurbEastOuter", Vector3.new(0.5, 0.3, 68), Vector3.new(44.5, 0.2, 0), Palette.ConcreteWhite, nil, decor)
+	block("CurbEastInner", Vector3.new(0.5, 0.3, 68), Vector3.new(35.5, 0.2, 0), Palette.ConcreteWhite, nil, decor)
+
+	-- Pedestrian spurs and zebra crossings from the inner ring road to every plot.
 	for index = 1, PLOT_COUNT do
 		local center = PLOT_CENTERS[index]
 		local facing = PLOT_FACINGS[index]
+		local spurCenterX = if center.X < 0 then center.X + 13 else center.X - 13
+
+		block(
+			`RoadSpur_{index}`,
+			Vector3.new(26, 0.08, 8),
+			Vector3.new(spurCenterX, 0.05, center.Z + facing * 22),
+			Palette.ConcreteDark,
+			nil,
+			decor
+		)
+
+		for stripe = 1, 4 do
+			block(
+				`Crosswalk_{index}_{stripe}`,
+				Vector3.new(1.1, 0.04, 8),
+				Vector3.new(center.X - 3.3 + (stripe - 1) * 2.2, 0.12, center.Z + facing * 22),
+				Palette.Marking,
+				nil,
+				decor,
+				0.1
+			).CanCollide =
+				false
+		end
+
 		block(
 			`PlotSpur_{index}`,
 			Vector3.new(5, 0.08, 7),
-			Vector3.new(center.X, 0.09, center.Z + facing * 10.5),
+			Vector3.new(center.X, 0.09, center.Z + facing * 15),
 			Palette.ConcreteWhite,
 			nil,
 			decor
@@ -222,7 +295,7 @@ local function buildRoads(decor: Folder)
 			block(
 				`Bollard_{index}_{bollard}`,
 				Vector3.new(0.35, 1.1, 0.35),
-				Vector3.new(center.X - 2.5, 0.55, center.Z + facing * (12 + bollard * 2)),
+				Vector3.new(center.X - 2.5, 0.55, center.Z + facing * (17 + bollard * 2)),
 				Palette.Charcoal,
 				nil,
 				decor
@@ -446,7 +519,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	block(
 		"BackWall",
 		Vector3.new(STARTER_SIZE.X, 5, 0.7),
-		Vector3.new(center.X, 2.9, zAt(-9)),
+		Vector3.new(center.X, 2.9, zAt(-11)),
 		Palette.ConcreteWhite,
 		nil,
 		model
@@ -454,7 +527,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	block(
 		"SideWallLeft",
 		Vector3.new(0.7, 5, STARTER_SIZE.Y),
-		Vector3.new(center.X - 9, 2.9, zAt(-2)),
+		Vector3.new(center.X - 13, 2.9, zAt(-2)),
 		Palette.ConcreteWhite,
 		nil,
 		model
@@ -462,18 +535,18 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	block(
 		"SideWallRight",
 		Vector3.new(0.7, 5, STARTER_SIZE.Y),
-		Vector3.new(center.X + 9, 2.9, zAt(-2)),
+		Vector3.new(center.X + 13, 2.9, zAt(-2)),
 		Palette.ConcreteWhite,
 		nil,
 		model
 	)
 
-	for windowIndex = 1, 3 do
-		local windowX = center.X - 5.6 + (windowIndex - 1) * 5.6
+	for windowIndex = 1, 4 do
+		local windowX = center.X - 8.4 + (windowIndex - 1) * 5.6
 		block(
 			`Window_{windowIndex}`,
-			Vector3.new(3.8, 2.3, 0.14),
-			Vector3.new(windowX, 3.2, zAt(-8.6)),
+			Vector3.new(4.6, 2.5, 0.14),
+			Vector3.new(windowX, 3.4, zAt(-10.6)),
 			Palette.Glass,
 			Enum.Material.Glass,
 			model,
@@ -481,32 +554,43 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		)
 		block(
 			`WindowFrame_{windowIndex}`,
-			Vector3.new(4, 0.16, 0.2),
-			Vector3.new(windowX, 4.4, zAt(-8.5)),
+			Vector3.new(4.8, 0.16, 0.2),
+			Vector3.new(windowX, 4.7, zAt(-10.5)),
 			accent,
 			nil,
 			model
 		)
 	end
 
-	block("Door", Vector3.new(2.6, 3.2, 0.2), Vector3.new(center.X, 2, zAt(-8.55)), Palette.Charcoal, nil, model)
+	block("Door", Vector3.new(2.8, 3.4, 0.2), Vector3.new(center.X, 2.1, zAt(-10.55)), Palette.Charcoal, nil, model)
 	block(
 		"DoorGlass",
-		Vector3.new(1.9, 1.8, 0.12),
-		Vector3.new(center.X, 2.3, zAt(-8.4)),
+		Vector3.new(2, 1.9, 0.12),
+		Vector3.new(center.X, 2.4, zAt(-10.4)),
 		Palette.Glass,
 		Enum.Material.Glass,
 		model,
 		0.4
 	)
 
-	block("Canopy", Vector3.new(20, 0.45, 11), Vector3.new(center.X, 5.7, zAt(-3)), Palette.ConcreteLight, nil, model)
-	block("CanopyTrim", Vector3.new(20.4, 0.3, 0.25), Vector3.new(center.X, 5.5, zAt(2.4)), accent, nil, model)
+	block("Canopy", Vector3.new(28, 0.5, 14), Vector3.new(center.X, 6.1, zAt(-4)), Palette.ConcreteLight, nil, model)
+	block("CanopyTrim", Vector3.new(28.4, 0.3, 0.25), Vector3.new(center.X, 5.9, zAt(3.4)), accent, nil, model)
+
+	for post = 1, 3 do
+		block(
+			`CanopyPost_{post}`,
+			Vector3.new(0.3, 5.8, 0.3),
+			Vector3.new(center.X - 11 + (post - 1) * 11, 3.1, zAt(3.4)),
+			Palette.Charcoal,
+			nil,
+			model
+		)
+	end
 
 	local sign = block(
 		"SignBoard",
-		Vector3.new(7.5, 1.7, 0.25),
-		Vector3.new(center.X, 6.9, zAt(-9.5)),
+		Vector3.new(9, 2, 0.25),
+		Vector3.new(center.X, 7.5, zAt(-11.5)),
 		Palette.Charcoal,
 		nil,
 		model
@@ -528,11 +612,18 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	signLabel.Text = `Plot {index} — Open`
 	signLabel.Parent = billboard
 
-	block("Counter", Vector3.new(10, 1, 1.8), Vector3.new(center.X, 1, zAt(1)), Palette.Wood, Enum.Material.Wood, model)
+	block(
+		"Counter",
+		Vector3.new(12, 1.1, 2),
+		Vector3.new(center.X, 1.05, zAt(2)),
+		Palette.Wood,
+		Enum.Material.Wood,
+		model
+	)
 	block(
 		"CounterTop",
-		Vector3.new(10.4, 0.18, 2.1),
-		Vector3.new(center.X, 1.6, zAt(1)),
+		Vector3.new(12.4, 0.18, 2.3),
+		Vector3.new(center.X, 1.68, zAt(2)),
 		Palette.ConcreteWhite,
 		nil,
 		model
@@ -541,7 +632,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	local station = block(
 		"GrillStation",
 		Vector3.new(2.8, 1.8, 2.4),
-		Vector3.new(center.X + 6, 1.25, zAt(-1)),
+		Vector3.new(center.X + 8, 1.25, zAt(-1)),
 		Palette.Charcoal,
 		Enum.Material.Metal,
 		model
@@ -549,7 +640,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	block(
 		"GrillTop",
 		Vector3.new(3, 0.12, 2.6),
-		Vector3.new(center.X + 6, 2.2, zAt(-1)),
+		Vector3.new(center.X + 8, 2.2, zAt(-1)),
 		Palette.ConcreteDark,
 		Enum.Material.Metal,
 		model
@@ -567,12 +658,12 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	local upgradeStand = block(
 		"UpgradeStand",
 		Vector3.new(2.2, 1.8, 2.2),
-		Vector3.new(center.X - 6, 1.25, zAt(-1)),
+		Vector3.new(center.X - 8, 1.25, zAt(-1)),
 		Palette.Wood,
 		Enum.Material.Wood,
 		model
 	)
-	block("UpgradeStandTop", Vector3.new(2.4, 0.14, 2.4), Vector3.new(center.X - 6, 2.2, zAt(-1)), accent, nil, model)
+	block("UpgradeStandTop", Vector3.new(2.4, 0.14, 2.4), Vector3.new(center.X - 8, 2.2, zAt(-1)), accent, nil, model)
 	local upgradePrompt = Instance.new("ProximityPrompt")
 	upgradePrompt.Name = "UpgradePrompt"
 	upgradePrompt.ActionText = "Upgrade Restaurant"
@@ -584,11 +675,11 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	upgradePrompt.Parent = upgradeStand
 
 	for tableIndex = 1, 2 do
-		local tableX = center.X + (if tableIndex == 1 then -3.5 else 3.5)
+		local tableX = center.X + (if tableIndex == 1 then -5 else 5)
 		block(
 			`TableTop_{tableIndex}`,
 			Vector3.new(2.6, 0.18, 2.6),
-			Vector3.new(tableX, 1.15, zAt(5)),
+			Vector3.new(tableX, 1.15, zAt(6)),
 			Palette.Wood,
 			Enum.Material.Wood,
 			model
@@ -596,19 +687,19 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		block(
 			`TableLeg_{tableIndex}`,
 			Vector3.new(0.4, 1.05, 0.4),
-			Vector3.new(tableX, 0.55, zAt(5)),
+			Vector3.new(tableX, 0.55, zAt(6)),
 			Palette.Charcoal,
 			nil,
 			model
 		)
-		block(`ChairA_{tableIndex}`, Vector3.new(1, 0.8, 1), Vector3.new(tableX, 0.6, zAt(7.2)), accent, nil, model)
-		block(`ChairB_{tableIndex}`, Vector3.new(1, 0.8, 1), Vector3.new(tableX, 0.6, zAt(2.8)), accent, nil, model)
+		block(`ChairA_{tableIndex}`, Vector3.new(1.1, 0.8, 1.1), Vector3.new(tableX, 0.6, zAt(8.2)), accent, nil, model)
+		block(`ChairB_{tableIndex}`, Vector3.new(1.1, 0.8, 1.1), Vector3.new(tableX, 0.6, zAt(3.8)), accent, nil, model)
 	end
 
 	block(
 		"FrontPlanterLeft",
 		Vector3.new(1.6, 0.8, 1.6),
-		Vector3.new(center.X - 8.5, 0.65, zAt(3)),
+		Vector3.new(center.X - 11, 0.65, zAt(5)),
 		Palette.ConcreteLight,
 		nil,
 		model
@@ -616,17 +707,17 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	block(
 		"FrontPlanterRight",
 		Vector3.new(1.6, 0.8, 1.6),
-		Vector3.new(center.X + 8.5, 0.65, zAt(3)),
+		Vector3.new(center.X + 11, 0.65, zAt(5)),
 		Palette.ConcreteLight,
 		nil,
 		model
 	)
-	orb("FrontBushLeft", 1.5, Vector3.new(center.X - 8.5, 1.4, zAt(3)), Palette.Green, nil, model, 0)
-	orb("FrontBushRight", 1.5, Vector3.new(center.X + 8.5, 1.4, zAt(3)), Palette.Green, nil, model, 0)
+	orb("FrontBushLeft", 1.5, Vector3.new(center.X - 11, 1.4, zAt(5)), Palette.Green, nil, model, 0)
+	orb("FrontBushRight", 1.5, Vector3.new(center.X + 11, 1.4, zAt(5)), Palette.Green, nil, model, 0)
 
-	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.55, 20, Vector3.new(center.X, 4.8, zAt(-2)), model)
+	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.55, 20, Vector3.new(center.X, 5.2, zAt(-3)), model)
 
-	local waiting = Vector3.new(center.X, 0.3, zAt(9))
+	local waiting = Vector3.new(center.X, 0.3, zAt(10))
 	block("WaitingSpot", Vector3.new(2.2, 0.06, 2.2), waiting, accent, nil, model, 0.55).CanCollide = false
 
 	local spawn = Vector3.new(center.X, 0.3, zAt(26))

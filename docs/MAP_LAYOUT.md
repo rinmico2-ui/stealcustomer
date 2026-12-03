@@ -4,22 +4,21 @@ The map is generated at runtime by `src/ServerScriptService/EnvironmentBuilder.l
 
 ## World structure
 
-- **Ground:** 210 × 210 studs, centred at (0, 0, 0).
-- **Central plaza:** 56 × 56 studs, centred at (0, 0, 0). Paving grid, modern fountain, four trees, six benches, eight lamps, eight planters.
-- **Inner ring road:** four 68-stud segments at z = ±40 and x = ±40, forming a square around the plaza. Length is limited to the gaps between plots.
-- **Outer ring road:** four 180-stud segments at z = ±78 and x = ±78, beyond every plot's level-3 boundary.
+- **Ground:** 210 × 210 studs of grassy meadow with twelve lighter/darker meadow patches and small flowers, centred at (0, 0, 0).
+- **Central plaza:** 56 × 56 studs of white paving, centred at (0, 0, 0). Paving grid, modern fountain, four trees, six benches, eight lamps, eight planters.
+- **Inner ring road:** four 68-stud modern asphalt segments at z = ±40 and x = ±40, with raised concrete curbs, lane markings, sidewalks at ±34.5, four road spurs and zebra crossings to the plots.
+- **Outer ring road:** four 180-stud segments at z = ±88 and x = ±88, beyond every plot's level-3 boundary.
 - **Connectors:** four segments at x = 0 and z = 0 between the inner and outer rings, passing only through the gaps between plots.
-- **Sidewalks:** inner ring edges at ±34.5; pedestrian spurs to each plot entrance.
 - **Player spawn:** (0, 1, 24) on the plaza's south edge.
 
 ## Four plots (exactly)
 
 | Plot | Centre | Faces |
 | --- | --- | --- |
-| 1 | (-52, 0, -52) | +Z (toward plaza) |
-| 2 | (52, 0, -52) | +Z (toward plaza) |
-| 3 | (-52, 0, 52) | -Z (toward plaza) |
-| 4 | (52, 0, 52) | -Z (toward plaza) |
+| 1 | (-60, 0, -60) | +Z (toward plaza) |
+| 2 | (60, 0, -60) | +Z (toward plaza) |
+| 3 | (-60, 0, 60) | -Z (toward plaza) |
+| 4 | (60, 0, 60) | -Z (toward plaza) |
 
 All four plots use identical dimensions and expansion allowances. The ownership system still uses plot indices 1–4; nothing about plot assignment changed.
 
@@ -29,18 +28,20 @@ Reserved land is identical for every plot and is marked by boundary strips and c
 
 | Stage | Footprint | What exists |
 | --- | --- | --- |
-| Level 1 | 18 × 14 starter pad | Small modern storefront, glass windows, canopy, counter, one grill, two outdoor tables, entrance and waiting spot |
+| Level 1 | 26 × 20 starter pad | Full-size modern stall: storefront with four glass windows, door, 28×14 canopy on posts, service counter, grill, upgrade stand, two outdoor tables, planters, entrance and waiting spot |
 | Level 2 | 30 × 24 reserved | Adds a side annex with glazing, extra seating, a planter and warm lighting |
 | Level 3 | 44 × 36 reserved | Adds a premium annex, large canopy, four premium seats, hedge row and a feature sign |
 
 ## Collision check
 
-- Plot 1 reserved X: -74 to -30; Plot 2 reserved X: 30 to 74 → 60-stud gap.
-- Plot 1 reserved Z: -70 to -34; Plot 3 reserved Z: 34 to 70 → 68-stud gap.
-- Plaza extends to ±28; nearest plot boundary is ±30 → 2-stud minimum gap.
-- Inner roads occupy 36–44 studs from centre, i.e. outside plot boundaries (±30 in X, ±34 in Z).
-- Outer roads start at 74 studs, beyond the level-3 limit of ±74 in X and ±70 in Z.
+- Plot 1 reserved X: -82 to -38; Plot 2 reserved X: 38 to 82 → 76-stud gap.
+- Plot 1 reserved Z: -78 to -42; Plot 3 reserved Z: 42 to 78 → 84-stud gap.
+- Plaza extends to ±28; nearest plot boundary is ±38 → 10-stud gap.
+- Inner roads occupy 36–44 studs from centre, outside plot boundaries (±38 in X, ±42 in Z).
+- Road spurs run from the ring road to each plot entrance at 42–34 studs from centre, stopping at the reserved boundary.
+- Outer roads start at 84 studs, beyond the level-3 limit of ±82 in X and ±78 in Z.
 - Connectors run at x = 0 or z = 0, entirely between plot columns/rows.
+- Grass meadow patches are placed only in the open gaps and outside the outer ring; none overlap a plot, road, or plaza.
 
 No expansion area overlaps a road, the plaza, or a neighbouring plot.
 

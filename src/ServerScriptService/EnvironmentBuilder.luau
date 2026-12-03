@@ -4,6 +4,7 @@
 -- Runtime-generated only; unrelated Workspace content is never touched.
 
 local GameConfig = require(game.ReplicatedStorage.Shared.Config.GameConfig)
+local ThemeCatalog = require(script.Parent:WaitForChild("ThemeCatalog"))
 
 type PlotParts = {
 	model: Folder,
@@ -61,7 +62,20 @@ local PlotAccents = {
 }
 
 local _plots: { [number]: PlotParts } = {}
+local _themes: { [number]: string } = {}
+local _vendorPrompt: ProximityPrompt? = nil
 local _built = false
+
+local function themeAccent(index: number): Color3
+	local themeId = _themes[index]
+	local theme = themeId and ThemeCatalog[themeId]
+
+	if theme and themeId ~= "Classic" then
+		return theme.Accent
+	end
+
+	return PlotAccents[((index - 1) % #PlotAccents) + 1]
+end
 
 local function block(
 	name: string,
@@ -518,24 +532,24 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 
 	block(
 		"BackWall",
-		Vector3.new(STARTER_SIZE.X, 5, 0.7),
-		Vector3.new(center.X, 2.9, zAt(-11)),
+		Vector3.new(STARTER_SIZE.X, 8, 0.7),
+		Vector3.new(center.X, 4.4, zAt(-11)),
 		Palette.ConcreteWhite,
 		nil,
 		model
 	)
 	block(
 		"SideWallLeft",
-		Vector3.new(0.7, 5, STARTER_SIZE.Y),
-		Vector3.new(center.X - 13, 2.9, zAt(-2)),
+		Vector3.new(0.7, 8, STARTER_SIZE.Y),
+		Vector3.new(center.X - 13, 4.4, zAt(-2)),
 		Palette.ConcreteWhite,
 		nil,
 		model
 	)
 	block(
 		"SideWallRight",
-		Vector3.new(0.7, 5, STARTER_SIZE.Y),
-		Vector3.new(center.X + 13, 2.9, zAt(-2)),
+		Vector3.new(0.7, 8, STARTER_SIZE.Y),
+		Vector3.new(center.X + 13, 4.4, zAt(-2)),
 		Palette.ConcreteWhite,
 		nil,
 		model
@@ -545,8 +559,8 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		local windowX = center.X - 8.4 + (windowIndex - 1) * 5.6
 		block(
 			`Window_{windowIndex}`,
-			Vector3.new(4.6, 2.5, 0.14),
-			Vector3.new(windowX, 3.4, zAt(-10.6)),
+			Vector3.new(4.6, 3, 0.14),
+			Vector3.new(windowX, 5, zAt(-10.6)),
 			Palette.Glass,
 			Enum.Material.Glass,
 			model,
@@ -555,32 +569,32 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		block(
 			`WindowFrame_{windowIndex}`,
 			Vector3.new(4.8, 0.16, 0.2),
-			Vector3.new(windowX, 4.7, zAt(-10.5)),
+			Vector3.new(windowX, 6.6, zAt(-10.5)),
 			accent,
 			nil,
 			model
 		)
 	end
 
-	block("Door", Vector3.new(2.8, 3.4, 0.2), Vector3.new(center.X, 2.1, zAt(-10.55)), Palette.Charcoal, nil, model)
+	block("Door", Vector3.new(2.8, 4, 0.2), Vector3.new(center.X, 2.4, zAt(-10.55)), Palette.Charcoal, nil, model)
 	block(
 		"DoorGlass",
 		Vector3.new(2, 1.9, 0.12),
-		Vector3.new(center.X, 2.4, zAt(-10.4)),
+		Vector3.new(center.X, 2.7, zAt(-10.4)),
 		Palette.Glass,
 		Enum.Material.Glass,
 		model,
 		0.4
 	)
 
-	block("Canopy", Vector3.new(28, 0.5, 14), Vector3.new(center.X, 6.1, zAt(-4)), Palette.ConcreteLight, nil, model)
-	block("CanopyTrim", Vector3.new(28.4, 0.3, 0.25), Vector3.new(center.X, 5.9, zAt(3.4)), accent, nil, model)
+	block("Canopy", Vector3.new(28, 0.6, 14), Vector3.new(center.X, 9.2, zAt(-4)), Palette.ConcreteLight, nil, model)
+	block("CanopyTrim", Vector3.new(28.4, 0.35, 0.25), Vector3.new(center.X, 8.9, zAt(3.4)), accent, nil, model)
 
 	for post = 1, 3 do
 		block(
 			`CanopyPost_{post}`,
-			Vector3.new(0.3, 5.8, 0.3),
-			Vector3.new(center.X - 11 + (post - 1) * 11, 3.1, zAt(3.4)),
+			Vector3.new(0.3, 8.7, 0.3),
+			Vector3.new(center.X - 11 + (post - 1) * 11, 4.6, zAt(3.4)),
 			Palette.Charcoal,
 			nil,
 			model
@@ -590,7 +604,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	local sign = block(
 		"SignBoard",
 		Vector3.new(9, 2, 0.25),
-		Vector3.new(center.X, 7.5, zAt(-11.5)),
+		Vector3.new(center.X, 10.6, zAt(-11.5)),
 		Palette.Charcoal,
 		nil,
 		model
@@ -715,7 +729,7 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	orb("FrontBushLeft", 1.5, Vector3.new(center.X - 11, 1.4, zAt(5)), Palette.Green, nil, model, 0)
 	orb("FrontBushRight", 1.5, Vector3.new(center.X + 11, 1.4, zAt(5)), Palette.Green, nil, model, 0)
 
-	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.55, 20, Vector3.new(center.X, 5.2, zAt(-3)), model)
+	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.55, 20, Vector3.new(center.X, 7.5, zAt(-3)), model)
 
 	local waiting = Vector3.new(center.X, 0.3, zAt(10))
 	block("WaitingSpot", Vector3.new(2.2, 0.06, 2.2), waiting, accent, nil, model, 0.55).CanCollide = false
@@ -739,6 +753,63 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	}
 end
 
+local function buildVendor(decor: Folder)
+	local npc = Instance.new("Model")
+	npc.Name = "DesignVendor"
+	npc.Parent = decor
+
+	block("VendorPad", Vector3.new(11, 0.4, 7), Vector3.new(0, 0.25, -18), Palette.ConcreteWhite, nil, npc)
+	block("VendorWall", Vector3.new(10, 5, 0.5), Vector3.new(0, 2.8, -20.6), Palette.ConcreteWhite, nil, npc)
+	block("VendorCanopy", Vector3.new(12, 0.4, 7), Vector3.new(0, 5.5, -18), Palette.ConcreteLight, nil, npc)
+	block("VendorCounter", Vector3.new(8, 1, 1.6), Vector3.new(0, 1, -16.8), Palette.Wood, Enum.Material.Wood, npc)
+
+	local function npcPart(name: string, size: Vector3, position: Vector3, color: Color3): BasePart
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Position = position
+		part.Color = color
+		part.Material = Enum.Material.SmoothPlastic
+		part.Anchored = true
+		part.Parent = npc
+		return part
+	end
+
+	npcPart("VendorTorso", Vector3.new(1.8, 2, 1), Vector3.new(0, 2.1, -18.8), Palette.Charcoal)
+	local head =
+		npcPart("VendorHead", Vector3.new(1.5, 1.5, 1.5), Vector3.new(0, 3.9, -18.8), Color3.fromRGB(255, 224, 189))
+	npcPart("VendorCap", Vector3.new(1.8, 0.35, 1.8), Vector3.new(0, 4.7, -18.8), Palette.FlowerGold)
+	npcPart("VendorArmLeft", Vector3.new(0.5, 1.6, 0.5), Vector3.new(-1.2, 2.2, -18.8), Palette.Charcoal)
+	npcPart("VendorArmRight", Vector3.new(0.5, 1.6, 0.5), Vector3.new(1.2, 2.2, -18.8), Palette.Charcoal)
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "VendorSign"
+	billboard.Size = UDim2.fromOffset(360, 90)
+	billboard.MaxDistance = 150
+	billboard.AlwaysOnTop = true
+	billboard.Parent = head
+	local text = Instance.new("TextLabel")
+	text.Name = "VendorLabel"
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = "DESIGN SHOP"
+	text.Font = Enum.Font.GothamBold
+	text.TextColor3 = Palette.ConcreteWhite
+	text.TextScaled = true
+	text.Parent = billboard
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ThemePrompt"
+	prompt.ActionText = "Buy Stall Design"
+	prompt.ObjectText = "Design Vendor"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.2
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = npc:FindFirstChild("VendorCounter") :: BasePart
+	_vendorPrompt = prompt
+end
+
 local EnvironmentBuilder = {}
 
 function EnvironmentBuilder.IsBuilt(): boolean
@@ -757,6 +828,7 @@ function EnvironmentBuilder.Build()
 
 	buildRoads(decor)
 	buildPlaza(decor)
+	buildVendor(decor)
 
 	for index = 1, PLOT_COUNT do
 		_plots[index] = buildPlot(index, plotFolder, spawnFolder)
@@ -788,6 +860,46 @@ function EnvironmentBuilder.GetPlot(index: number): PlotParts?
 	return _plots[index]
 end
 
+function EnvironmentBuilder.GetTheme(index: number): string
+	return _themes[index] or "Classic"
+end
+
+function EnvironmentBuilder.SetTheme(index: number, themeId: string): boolean
+	local plot = _plots[index]
+	local theme = ThemeCatalog[themeId]
+	if not plot or not theme then
+		return false
+	end
+
+	_themes[index] = themeId
+	local accent = if themeId == "Classic" then PlotAccents[((index - 1) % #PlotAccents) + 1] else theme.Accent
+
+	for _, instance in ipairs(plot.model:GetDescendants()) do
+		if not instance:IsA("BasePart") then
+			continue
+		end
+
+		local name = instance.Name
+		if
+			name == "CanopyTrim"
+			or name:find("WindowFrame_")
+			or name == "UpgradeStandTop"
+			or name == "WaitingSpot"
+			or name == "SignBoard"
+		then
+			instance.Color = accent
+		elseif name == "CounterTop" or name:find("FrontPlanter") or name:find("FrontBush") then
+			instance.Color = theme.Secondary
+		end
+	end
+
+	return true
+end
+
+function EnvironmentBuilder.GetThemePrompt(): ProximityPrompt?
+	return _vendorPrompt
+end
+
 function EnvironmentBuilder.SetSign(index: number, ownerName: string, level: number)
 	local plot = _plots[index]
 	if plot then
@@ -816,7 +928,7 @@ function EnvironmentBuilder.ApplyUpgrade(index: number, level: number)
 
 	local center = plot.center
 	local facing = plot.facing
-	local accent = PlotAccents[((index - 1) % #PlotAccents) + 1]
+	local accent = themeAccent(index)
 	local function zAt(offset: number): number
 		return center.Z + facing * offset
 	end
@@ -928,6 +1040,8 @@ function EnvironmentBuilder.ApplyUpgrade(index: number, level: number)
 			plot.model
 		)
 	end
+
+	EnvironmentBuilder.SetTheme(index, EnvironmentBuilder.GetTheme(index))
 end
 
 return EnvironmentBuilder

@@ -15,6 +15,7 @@ export type PlayerData = {
 	Money: number,
 	Reputation: number,
 	Restaurant: RestaurantData?,
+	Theme: string,
 	Inventory: { [string]: number },
 	Statistics: PlayerStatistics,
 	JoinedAt: number,

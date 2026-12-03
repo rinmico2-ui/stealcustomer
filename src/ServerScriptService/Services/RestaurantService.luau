@@ -104,6 +104,12 @@ function RestaurantService:Assign(player: Player): boolean
 	self._restaurants[player.UserId] = restaurant
 	self._plots[plotIndex] = player.UserId
 	Environment.SetSign(plotIndex, player.Name, restaurant.Level)
+
+	local playerData = self._data:Get(player)
+	if playerData and playerData.Theme then
+		Environment.SetTheme(plotIndex, playerData.Theme)
+	end
+
 	self._data:Patch(player, { Restaurant = restaurant })
 	self:Broadcast()
 	Registry.Notify:FireClient(player, "Your restaurant is ready. Cook a burger to begin!", "success")
@@ -190,6 +196,12 @@ function RestaurantService:PurchaseUpgrade(player: Player): (boolean, string?)
 
 	Environment.ApplyUpgrade(restaurant.PlotIndex, restaurant.Level)
 	Environment.SetSign(restaurant.PlotIndex, player.Name, restaurant.Level)
+
+	local playerData = self._data:Get(player)
+	if playerData and playerData.Theme then
+		Environment.SetTheme(restaurant.PlotIndex, playerData.Theme)
+	end
+
 	self._data:Patch(player, { Restaurant = restaurant })
 	self:Broadcast()
 	Registry.Notify:FireClient(player, `Restaurant upgraded to Lv.{restaurant.Level}!`, "success")

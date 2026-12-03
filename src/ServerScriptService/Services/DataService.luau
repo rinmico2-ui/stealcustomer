@@ -40,6 +40,7 @@ function DataService:Ensure(player: Player): PlayerData
 			Money = GameConfig.StartingMoney,
 			Reputation = GameConfig.StartingReputation,
 			Restaurant = nil,
+			Theme = "Classic",
 			Inventory = {},
 			Statistics = {
 				OrdersServed = 0,
@@ -85,6 +86,7 @@ function DataService:Snapshot(data: PlayerData): { [string]: any }
 		Money = data.Money,
 		Reputation = data.Reputation,
 		Restaurant = data.Restaurant,
+		Theme = data.Theme,
 		Inventory = table.clone(data.Inventory),
 		Statistics = table.clone(data.Statistics),
 		JoinedAt = data.JoinedAt,

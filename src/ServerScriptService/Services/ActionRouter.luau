@@ -71,6 +71,7 @@ function ActionRouter:Handle(player: Player, payload: any): Types.ActionResult
 			orders = orderService:GetSnapshotForOwner(player.UserId),
 			kitchen = kitchenService:GetSnapshot(player),
 			recipes = recipeService:GetAll(),
+			themes = self._context:Get("CosmeticService"):GetCatalog(),
 		})
 	end
 
@@ -102,6 +103,15 @@ function ActionRouter:Handle(player: Player, payload: any): Types.ActionResult
 
 	if payload.action == "purchase_upgrade" then
 		local ok, reason = restaurantService:PurchaseUpgrade(player)
+		return makeResult(ok, nil, reason)
+	end
+
+	if payload.action == "purchase_theme" then
+		if type(payload.themeId) ~= "string" then
+			return makeResult(false, nil, "Invalid design")
+		end
+
+		local ok, reason = self._context:Get("CosmeticService"):PurchaseTheme(player, payload.themeId)
 		return makeResult(ok, nil, reason)
 	end
 

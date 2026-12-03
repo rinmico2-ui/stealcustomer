@@ -55,6 +55,10 @@
 
       "EnvironmentBuilder": {
         "$path": "src/ServerScriptService/EnvironmentBuilder.luau"
+      },
+
+      "ThemeCatalog": {
+        "$path": "src/ServerScriptService/ThemeCatalog.luau"
       }
     },
 

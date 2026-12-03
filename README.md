@@ -22,7 +22,7 @@ rojo serve
 Open the generated `.rbxl` in Roblox Studio and press **Play**. The Output should show:
 
 ```
-[Steal My Customers] Booted 8 server service(s).
+[Steal My Customers] Booted 9 server service(s).
 [Steal My Customers] Booted 2 client controller(s).
 ```
 

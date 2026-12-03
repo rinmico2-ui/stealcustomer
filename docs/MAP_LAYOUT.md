@@ -10,6 +10,7 @@ The map is generated at runtime by `src/ServerScriptService/EnvironmentBuilder.l
 - **Outer ring road:** four 180-stud segments at z = ±88 and x = ±88, beyond every plot's level-3 boundary.
 - **Connectors:** four segments at x = 0 and z = 0 between the inner and outer rings, passing only through the gaps between plots.
 - **Player spawn:** (0, 1, 24) on the plaza's south edge.
+- **Design vendor:** an NPC kiosk at (0, 0, -18) in the plaza with a `ThemePrompt` ProximityPrompt. Pressing E buys the next stall design (Classic → Garden → Sunset → Ocean) through `CosmeticService` and the existing economy.
 
 ## Four plots (exactly)
 

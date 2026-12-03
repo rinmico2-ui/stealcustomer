@@ -1,0 +1,94 @@
+{
+  "name": "Steal My Customers",
+  "globIgnorePaths": [
+    "**/.gitkeep",
+    "**/*.spec.luau"
+  ],
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+
+      "Shared": {
+        "$path": "src/ReplicatedStorage/Shared"
+      },
+
+      "Assets": {
+        "$className": "Folder"
+      },
+
+      "Remotes": {
+        "$className": "Folder",
+
+        "RequestAction": { "$className": "RemoteFunction" },
+
+        "PlayerDataUpdated": { "$className": "RemoteEvent" },
+        "RestaurantUpdated": { "$className": "RemoteEvent" },
+        "CustomerUpdated": { "$className": "RemoteEvent" },
+        "OrderUpdated": { "$className": "RemoteEvent" },
+        "KitchenUpdated": { "$className": "RemoteEvent" },
+        "LeaderboardUpdated": { "$className": "RemoteEvent" },
+        "MatchStateUpdated": { "$className": "RemoteEvent" },
+        "Notify": { "$className": "RemoteEvent" },
+
+        "Registry": {
+          "$path": "src/ReplicatedStorage/Remotes/Registry.luau"
+        }
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+
+      "Services": {
+        "$path": "src/ServerScriptService/Services"
+      },
+
+      "Bootstrap": {
+        "$path": "src/ServerScriptService/Bootstrap.server.luau"
+      }
+    },
+
+    "ServerStorage": {
+      "$className": "ServerStorage",
+
+      "Assets": {
+        "$className": "Folder"
+      }
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+
+        "Controllers": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers"
+        },
+
+        "Client": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Client.client.luau"
+        }
+      }
+    },
+
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$path": "src/StarterGui"
+    },
+
+    "Workspace": {
+      "$className": "Workspace",
+
+      "RestaurantPlots": {
+        "$className": "Folder"
+      },
+
+      "CustomerSpawns": {
+        "$className": "Folder"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+.solo/
+*.rbxl
+*.rbxlx
+.vscode/
+.DS_Store
+tools/
+rojo.zip
+
+# Luau profiling/analysis output
+coverage.out
+profile.out
+callgrind.out
+trace.json

@@ -1,0 +1,2 @@
+# Normalize line endings so Luau sources and docs behave the same on every OS.
+* text=auto

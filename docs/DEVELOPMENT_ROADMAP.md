@@ -50,6 +50,8 @@ Goal: one restaurant, one customer, one burger, one served order, real money —
 - [x] Daylight lighting, warm interior and lamp lights
 - [x] Level-based upgrade visuals (neon trim, string lights, planters, lit sign panel, roof gem)
 - [x] Floating reward popups and customer-arrival callouts
+- [x] Compact pixel-sized HUD (buttons/labels reduced to professional scale)
+- [x] Extra facade detail: window mullions, awning scallops, menu boards, patios, hedges, chair backs
 - [ ] Visual review in Roblox Studio and part-count sanity check
 - [-] Custom meshes/textures — not created; procedural primitives only
 

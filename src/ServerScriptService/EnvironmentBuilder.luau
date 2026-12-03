@@ -311,6 +311,31 @@ local function buildPlaza(decor: Folder)
 		end
 	end
 
+	for patch = 1, 6 do
+		local patchX = -60 + (patch - 1) * 24
+		block(
+			`GrassStrip_{patch}`,
+			Vector3.new(14, 0.06, 3),
+			Vector3.new(patchX, 0.08, 41),
+			Palette.LeafLight,
+			nil,
+			decor,
+			0.15
+		).CanCollide =
+			false
+		for bloom = 1, 4 do
+			orb(
+				`GrassFlower_{patch}_{bloom}`,
+				0.7,
+				Vector3.new(patchX - 5 + (bloom - 1) * 3.4, 0.45, 41),
+				bloom % 2 == 0 and Palette.FlowerPink or Palette.FlowerGold,
+				nil,
+				decor,
+				0
+			)
+		end
+	end
+
 	local benchPositions = {
 		Vector3.new(-18, 0, 8),
 		Vector3.new(18, 0, 8),
@@ -424,7 +449,22 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		)
 	end
 
+	for windowIndex = 1, 3 do
+		local windowX = plotX - 6.4 + (windowIndex - 1) * 6.4
+		for mullion = 1, 2 do
+			block(
+				`WindowMullion_{windowIndex}_{mullion}`,
+				Vector3.new(0.16, 2.6, 0.2),
+				Vector3.new(windowX - 1.1 + (mullion - 1) * 2.2, 4.3, -8.3),
+				accent,
+				nil,
+				model
+			)
+		end
+	end
+
 	block("Door", Vector3.new(3, 3.2, 0.24), Vector3.new(plotX, 1.9, -8.4), Palette.Cocoa, nil, model)
+	orb("DoorHandle", 0.3, Vector3.new(plotX + 1, 2, -8.1), Palette.FlowerGold, Enum.Material.Neon, model, 0)
 	block(
 		"DoorGlass",
 		Vector3.new(2.1, 1.7, 0.14),
@@ -446,6 +486,19 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 			model
 		)
 	end
+
+	for scallop = 1, 6 do
+		orb(
+			`AwningScallop_{scallop}`,
+			0.8,
+			Vector3.new(plotX - 8.75 + (scallop - 1) * 3.5, 6.4, -5),
+			if scallop % 2 == 0 then Palette.Cream else accent,
+			nil,
+			model,
+			0
+		)
+	end
+
 	block("Roof", Vector3.new(22, 0.5, 11), Vector3.new(plotX, 7.5, -4.5), accent, nil, model).Transparency = 0.05
 
 	local sign = block("SignBoard", Vector3.new(9, 2, 0.3), Vector3.new(plotX, 9, -8.7), Palette.Cocoa, nil, model)
@@ -468,6 +521,25 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 
 	block("Counter", Vector3.new(14, 1.2, 2), Vector3.new(plotX, 1, -5.5), accent, nil, model)
 	block("CounterTop", Vector3.new(14.4, 0.2, 2.4), Vector3.new(plotX, 1.7, -5.5), Palette.Cream, nil, model)
+
+	block("Patio", Vector3.new(22, 0.06, 10), Vector3.new(plotX, 0.46, 5), Palette.Pavement, nil, model).CanCollide =
+		false
+	block("PatioEdge", Vector3.new(22, 0.12, 0.3), Vector3.new(plotX, 0.5, 10), accent, nil, model)
+
+	block(
+		"MenuPost",
+		Vector3.new(0.3, 3, 0.3),
+		Vector3.new(plotX + 9.5, 2.1, 3.5),
+		Palette.Metal,
+		Enum.Material.Metal,
+		model
+	)
+	block("MenuBoard", Vector3.new(2.6, 1.8, 0.22), Vector3.new(plotX + 9.5, 4, 3.5), Palette.Cocoa, nil, model)
+	block("MenuStrip", Vector3.new(2.2, 0.12, 0.24), Vector3.new(plotX + 9.5, 4.4, 3.4), accent, nil, model)
+
+	for hedge = 1, 4 do
+		orb(`Hedge_{hedge}`, 1.4, Vector3.new(plotX - 9 + (hedge - 1) * 6, 0.9, 10.4), Palette.LeafDark, nil, model, 0)
+	end
 
 	local station = block(
 		"GrillStation",
@@ -529,6 +601,22 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		)
 		block(`ChairFront_{tableIndex}`, Vector3.new(1.4, 0.9, 1.4), Vector3.new(tableX, 0.6, 4.6), accent, nil, model)
 		block(`ChairBack_{tableIndex}`, Vector3.new(1.4, 0.9, 1.4), Vector3.new(tableX, 0.6, -0.6), accent, nil, model)
+		block(
+			`ChairRest_{tableIndex}_A`,
+			Vector3.new(1.4, 0.8, 0.2),
+			Vector3.new(tableX, 1.2, 5.15),
+			accent,
+			nil,
+			model
+		)
+		block(
+			`ChairRest_{tableIndex}_B`,
+			Vector3.new(1.4, 0.8, 0.2),
+			Vector3.new(tableX, 1.2, -1.25),
+			accent,
+			nil,
+			model
+		)
 	end
 
 	for planterIndex = 1, 2 do
@@ -594,10 +682,10 @@ function EnvironmentBuilder.Build()
 	spawnLocation.Enabled = true
 
 	local lighting = game:GetService("Lighting")
-	lighting.Ambient = Color3.fromRGB(92, 96, 110)
-	lighting.OutdoorAmbient = Color3.fromRGB(178, 198, 220)
-	lighting.Brightness = 1.2
-	lighting.ClockTime = 13.5
+	lighting.Ambient = Color3.fromRGB(100, 96, 92)
+	lighting.OutdoorAmbient = Color3.fromRGB(202, 206, 214)
+	lighting.Brightness = 1.25
+	lighting.ClockTime = 14.5
 end
 
 function EnvironmentBuilder.GetPlotPosition(index: number): Vector3

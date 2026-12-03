@@ -1,4 +1,4 @@
--- Builds the full in-game HUD. All values come from server snapshots;
+-- Compact, professional HUD. All values come from server snapshots;
 -- buttons only send intent through RequestAction.
 
 local Players = game:GetService("Players")
@@ -13,7 +13,7 @@ local COLORS = {
 	Mint = Color3.fromRGB(79, 209, 165),
 	Coral = Color3.fromRGB(255, 138, 61),
 	Error = Color3.fromRGB(239, 71, 111),
-	Muted = Color3.fromRGB(148, 128, 116),
+	Muted = Color3.fromRGB(150, 132, 120),
 	Panel = Color3.fromRGB(58, 38, 32),
 }
 
@@ -57,7 +57,8 @@ local function makeLabel(
 	position: UDim2,
 	anchor: Vector2,
 	font: Enum.Font,
-	color: Color3
+	color: Color3,
+	textSize: number?
 ): TextLabel
 	local element = Instance.new("TextLabel")
 	element.Name = name
@@ -68,8 +69,15 @@ local function makeLabel(
 	element.Text = text
 	element.Font = font
 	element.TextColor3 = color
-	element.TextScaled = true
 	element.TextWrapped = false
+
+	if textSize then
+		element.TextScaled = false
+		element.TextSize = textSize
+	else
+		element.TextScaled = true
+	end
+
 	element.Parent = parent
 	return element
 end
@@ -81,6 +89,7 @@ local function makeButton(
 	size: UDim2,
 	position: UDim2,
 	color: Color3,
+	textSize: number,
 	onClick: () -> ()
 ): TextButton
 	local element = Instance.new("TextButton")
@@ -92,16 +101,17 @@ local function makeButton(
 	element.Font = TITLE_FONT
 	element.Text = text
 	element.TextColor3 = COLORS.Cocoa
-	element.TextScaled = true
+	element.TextScaled = false
+	element.TextSize = textSize
 	element.Parent = parent
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.22, 0)
+	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = element
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = COLORS.Cream
-	stroke.Thickness = 2
+	stroke.Thickness = 1.5
 	stroke.Parent = element
 
 	element.MouseButton1Click:Connect(onClick)
@@ -151,150 +161,173 @@ function HUDController:Build()
 	screenGui.Parent = playerGui
 	self._gui = screenGui
 
+	-- Top bar: fixed 56px height, compact pills.
 	local topBar = makeFrame(
 		"TopBar",
 		screenGui,
-		UDim2.new(0.96, 0, 0.085, 0),
-		UDim2.fromScale(0.02, 0.02),
+		UDim2.new(0.94, 0, 0, 56),
+		UDim2.new(0.03, 0, 0, 12),
 		Vector2.new(0, 0),
 		COLORS.Panel,
-		0.12,
-		18
+		0.15,
+		14
 	)
 
 	local moneyPill = makeFrame(
 		"MoneyPill",
 		topBar,
-		UDim2.new(0.3, 0, 0.74, 0),
-		UDim2.fromScale(0.015, 0.13),
+		UDim2.new(0, 190, 0, 34),
+		UDim2.new(0, 12, 0, 11),
 		Vector2.new(0, 0),
 		COLORS.Gold,
 		0,
-		22
+		17
 	)
 	self.moneyLabel = makeLabel(
 		"Money",
 		moneyPill,
 		"500 COINS",
-		UDim2.fromScale(0.94, 1),
-		UDim2.fromScale(0.03, 0),
+		UDim2.new(1, -16, 1, 0),
+		UDim2.new(0, 8, 0, 0),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cocoa
+		COLORS.Cocoa,
+		17
 	)
 
 	self.restaurantLabel = makeLabel(
 		"RestaurantName",
 		topBar,
 		"Finding your restaurant...",
-		UDim2.new(0.5, 0, 0.8, 0),
-		UDim2.fromScale(0.25, 0.1),
+		UDim2.new(0.48, 0, 0, 34),
+		UDim2.new(0.26, 0, 0, 11),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cream
+		COLORS.Cream,
+		16
 	)
 
 	local plotPill = makeFrame(
 		"PlotPill",
 		topBar,
-		UDim2.new(0.16, 0, 0.7, 0),
-		UDim2.fromScale(0.825, 0.15),
+		UDim2.new(0, 104, 0, 34),
+		UDim2.new(1, -116, 0, 11),
 		Vector2.new(0, 0),
 		COLORS.Mint,
 		0,
-		20
+		17
 	)
 	self.plotLabel = makeLabel(
 		"Plot",
 		plotPill,
 		"—",
-		UDim2.fromScale(0.94, 1),
-		UDim2.fromScale(0.03, 0),
+		UDim2.new(1, -12, 1, 0),
+		UDim2.new(0, 6, 0, 0),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cocoa
+		COLORS.Cocoa,
+		15
 	)
 
+	makeLabel(
+		"ControlsHint",
+		screenGui,
+		"E cook  •  R collect  •  F serve  •  U upgrade",
+		UDim2.new(0, 360, 0, 18),
+		UDim2.new(0.03, 0, 0, 74),
+		Vector2.new(0, 0),
+		BODY_FONT,
+		COLORS.Cream,
+		12
+	)
+
+	-- Order card: fixed 320x150 in the top-right.
 	local orderCard = makeFrame(
 		"OrderCard",
 		screenGui,
-		UDim2.new(0.28, 0, 0.24, 0),
-		UDim2.fromScale(0.7, 0.14),
+		UDim2.new(0, 320, 0, 150),
+		UDim2.new(1, -334, 0, 80),
 		Vector2.new(0, 0),
 		COLORS.Cream,
 		0.05,
-		20
+		16
 	)
 	makeLabel(
 		"OrderTitle",
 		orderCard,
 		"CURRENT ORDER",
-		UDim2.new(0.9, 0, 0.22, 0),
-		UDim2.fromScale(0.05, 0.04),
+		UDim2.new(1, -24, 0, 20),
+		UDim2.new(0, 12, 0, 10),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Coral
+		COLORS.Coral,
+		12
 	)
 	self.customerLabel = makeLabel(
 		"Customer",
 		orderCard,
 		"No customer yet",
-		UDim2.new(0.9, 0, 0.25, 0),
-		UDim2.fromScale(0.05, 0.28),
+		UDim2.new(1, -24, 0, 26),
+		UDim2.new(0, 12, 0, 34),
 		Vector2.new(0, 0),
 		BODY_FONT,
-		COLORS.Cocoa
+		COLORS.Cocoa,
+		16
 	)
 	self.orderLabel = makeLabel(
 		"Order",
 		orderCard,
 		"Waiting for a customer",
-		UDim2.new(0.9, 0, 0.25, 0),
-		UDim2.fromScale(0.05, 0.5),
+		UDim2.new(1, -24, 0, 30),
+		UDim2.new(0, 12, 0, 64),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cocoa
+		COLORS.Cocoa,
+		18
 	)
 	self.orderHint = makeLabel(
 		"OrderHint",
 		orderCard,
 		"Cook a burger, then serve it.",
-		UDim2.new(0.9, 0, 0.2, 0),
-		UDim2.fromScale(0.05, 0.76),
+		UDim2.new(1, -24, 0, 22),
+		UDim2.new(0, 12, 0, 112),
 		Vector2.new(0, 0),
 		BODY_FONT,
-		COLORS.Muted
+		COLORS.Muted,
+		12
 	)
 
+	-- Cooking panel: 440x50, sits just above the action bar.
 	local cookPanel = makeFrame(
 		"CookPanel",
 		screenGui,
-		UDim2.new(0.42, 0, 0.11, 0),
-		UDim2.fromScale(0.29, 0.69),
-		Vector2.new(0, 0),
+		UDim2.new(0, 440, 0, 50),
+		UDim2.new(0.5, 0, 1, -100),
+		Vector2.new(0.5, 1),
 		COLORS.Panel,
 		0.12,
-		18
+		12
 	)
 	self.cookLabel = makeLabel(
 		"CookStatus",
 		cookPanel,
 		"Grill idle",
-		UDim2.new(0.96, 0, 0.42, 0),
-		UDim2.fromScale(0.02, 0.06),
+		UDim2.new(1, -24, 0, 20),
+		UDim2.new(0, 12, 0, 5),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cream
+		COLORS.Cream,
+		13
 	)
 	local progressBack = makeFrame(
 		"ProgressBack",
 		cookPanel,
-		UDim2.new(0.96, 0, 0.24, 0),
-		UDim2.fromScale(0.02, 0.62),
+		UDim2.new(1, -24, 0, 12),
+		UDim2.new(0, 12, 0, 30),
 		Vector2.new(0, 0),
 		COLORS.Cocoa,
 		0,
-		12
+		6
 	)
 	self.cookFill = makeFrame(
 		"ProgressFill",
@@ -304,27 +337,41 @@ function HUDController:Build()
 		Vector2.new(0, 0),
 		COLORS.Mint,
 		0,
+		6
+	)
+
+	self.heldLabel = makeLabel(
+		"HeldBurgers",
+		screenGui,
+		"Burgers ready: 0",
+		UDim2.new(0, 180, 0, 18),
+		UDim2.new(0.03, 0, 1, -112),
+		Vector2.new(0, 1),
+		BODY_FONT,
+		COLORS.Cream,
 		12
 	)
 
+	-- Action bar: fixed 72px height, compact 46px buttons.
 	local actionBar = makeFrame(
 		"ActionBar",
 		screenGui,
-		UDim2.new(0.96, 0, 0.14, 0),
-		UDim2.fromScale(0.02, 0.83),
-		Vector2.new(0, 0),
+		UDim2.new(0.94, 0, 0, 72),
+		UDim2.new(0.03, 0, 1, -12),
+		Vector2.new(0, 1),
 		COLORS.Panel,
 		0.12,
-		20
+		14
 	)
 
 	self.cookButton = makeButton(
 		"CookButton",
 		actionBar,
-		"Cook Burger",
-		UDim2.new(0.225, 0, 0.68, 0),
-		UDim2.fromScale(0.02, 0.16),
+		"Cook • 40",
+		UDim2.new(0.225, 0, 0, 46),
+		UDim2.new(0.02, 0, 0, 13),
 		COLORS.Coral,
+		18,
 		function()
 			if self._plotIndex > 0 then
 				self:Invoke({ action = "start_cook", recipeId = "Burger", plotIndex = self._plotIndex })
@@ -336,9 +383,10 @@ function HUDController:Build()
 		"CollectButton",
 		actionBar,
 		"Collect",
-		UDim2.new(0.225, 0, 0.68, 0),
-		UDim2.fromScale(0.26, 0.16),
+		UDim2.new(0.225, 0, 0, 46),
+		UDim2.new(0.26, 0, 0, 13),
 		COLORS.Mint,
+		18,
 		function()
 			self:Invoke({ action = "collect_burger" })
 		end
@@ -348,9 +396,10 @@ function HUDController:Build()
 		"ServeButton",
 		actionBar,
 		"Serve",
-		UDim2.new(0.225, 0, 0.68, 0),
-		UDim2.fromScale(0.5, 0.16),
+		UDim2.new(0.225, 0, 0, 46),
+		UDim2.new(0.5, 0, 0, 13),
 		COLORS.Gold,
+		18,
 		function()
 			local customer = self:FirstWaitingCustomer()
 			if customer then
@@ -365,40 +414,20 @@ function HUDController:Build()
 		"UpgradeButton",
 		actionBar,
 		"Upgrade",
-		UDim2.new(0.225, 0, 0.68, 0),
-		UDim2.fromScale(0.74, 0.16),
+		UDim2.new(0.225, 0, 0, 46),
+		UDim2.new(0.74, 0, 0, 13),
 		COLORS.Cream,
+		18,
 		function()
 			self:Invoke({ action = "purchase_upgrade" })
 		end
 	)
 
-	self.heldLabel = makeLabel(
-		"HeldBurgers",
-		screenGui,
-		"Burgers ready: 0",
-		UDim2.new(0.2, 0, 0.05, 0),
-		UDim2.fromScale(0.02, 0.77),
-		Vector2.new(0, 0),
-		BODY_FONT,
-		COLORS.Cream
-	)
-	makeLabel(
-		"ControlsHint",
-		screenGui,
-		"E cook  •  R collect  •  F serve  •  U upgrade  •  touch supported",
-		UDim2.new(0.45, 0, 0.045, 0),
-		UDim2.fromScale(0.27, 0.955),
-		Vector2.new(0, 0),
-		BODY_FONT,
-		COLORS.Muted
-	)
-
 	self.toastContainer = makeFrame(
 		"Toasts",
 		screenGui,
-		UDim2.new(0.3, 0, 0.3, 0),
-		UDim2.fromScale(0.7, 0.4),
+		UDim2.new(0, 300, 0, 150),
+		UDim2.new(1, -314, 0, 244),
 		Vector2.new(0, 0),
 		COLORS.Cocoa,
 		1,
@@ -406,7 +435,7 @@ function HUDController:Build()
 	)
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.02, 0)
+	layout.Padding = UDim.new(0, 6)
 	layout.Parent = self.toastContainer
 end
 
@@ -436,10 +465,10 @@ function HUDController:Render(state: { [string]: any })
 	local customer = self:FirstWaitingCustomer()
 
 	self.moneyLabel.Text = `{data and data.Money or 0} COINS`
-	self.restaurantLabel.Text = restaurant and `{restaurant.Name}  •  Lv.{restaurant.Level}`
+	self.restaurantLabel.Text = restaurant and `{restaurant.Name}  •  LV.{restaurant.Level}`
 		or "Finding your restaurant..."
 	self._plotIndex = restaurant and restaurant.PlotIndex or 0
-	self.plotLabel.Text = restaurant and `Plot {restaurant.PlotIndex}` or "—"
+	self.plotLabel.Text = restaurant and `PLOT {restaurant.PlotIndex}` or "—"
 
 	self.customerLabel.Text = customer and customer.Name or "No customer yet"
 	self.orderLabel.Text = customer and "BURGER" or "Waiting for a customer"
@@ -487,22 +516,23 @@ function HUDController:Toast(message: string, kind: string?)
 	local toast = makeFrame(
 		"Toast",
 		self.toastContainer,
-		UDim2.new(1, 0, 0, 44),
+		UDim2.new(1, 0, 0, 36),
 		UDim2.fromScale(0, 0),
 		Vector2.new(0, 0),
 		kind == "error" and COLORS.Error or COLORS.Mint,
 		1,
-		14
+		10
 	)
 	local text = makeLabel(
 		"Message",
 		toast,
 		message,
-		UDim2.new(0.92, 0, 1, 0),
-		UDim2.fromScale(0.04, 0),
+		UDim2.new(1, -20, 1, 0),
+		UDim2.new(0, 10, 0, 0),
 		Vector2.new(0, 0),
 		TITLE_FONT,
-		COLORS.Cocoa
+		COLORS.Cocoa,
+		13
 	)
 	text.TextWrapped = true
 

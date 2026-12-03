@@ -344,20 +344,21 @@ local function buildPlaza(decor: Folder)
 	end
 
 	-- Modern central water feature.
-	block("FountainBase", Vector3.new(14, 0.7, 14), Vector3.new(0, 0.55, 0), Palette.Charcoal, nil, decor)
+	block("FountainBase", Vector3.new(16, 1.2, 16), Vector3.new(0, 0.6, 0), Palette.Charcoal, nil, decor)
 	block(
 		"FountainWater",
-		Vector3.new(12.4, 0.12, 12.4),
-		Vector3.new(0, 0.96, 0),
+		Vector3.new(14, 0.12, 14),
+		Vector3.new(0, 1.25, 0),
 		Palette.Water,
 		Enum.Material.Glass,
 		decor,
 		0.3
 	).CanCollide =
 		false
-	block("FountainColumn", Vector3.new(2.2, 3, 2.2), Vector3.new(0, 2.4, 0), Palette.ConcreteWhite, nil, decor)
-	orb("FountainOrb", 2.6, Vector3.new(0, 4.6, 0), Palette.Water, Enum.Material.Glass, decor, 0.2)
-	addLight("FountainLight", Palette.WarmLight, 0.5, 20, Vector3.new(0, 4.8, 0), decor)
+	block("FountainColumn", Vector3.new(2.2, 4.5, 2.2), Vector3.new(0, 2.55, 0), Palette.ConcreteWhite, nil, decor)
+	block("FountainTier2", Vector3.new(7, 0.5, 7), Vector3.new(0, 5.35, 0), Palette.ConcreteWhite, nil, decor)
+	orb("FountainOrb", 2.6, Vector3.new(0, 6.8, 0), Palette.Water, Enum.Material.Glass, decor, 0.2)
+	addLight("FountainLight", Palette.WarmLight, 0.5, 20, Vector3.new(0, 7.4, 0), decor)
 
 	-- Landscaping: modern planters, trees, benches, lamps.
 	local treeSpots = {
@@ -421,7 +422,8 @@ local function buildPlaza(decor: Folder)
 			Palette.Charcoal,
 			nil,
 			decor
-		)
+		).Orientation =
+			Vector3.new(0, bench.angle, 0)
 	end
 
 	for lampIndex = 1, 8 do

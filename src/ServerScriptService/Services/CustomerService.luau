@@ -70,7 +70,6 @@ local function buildModel(customerName: string, shirtColor: Color3)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "OrderIndicator"
 	billboard.Size = UDim2.fromOffset(280, 110)
-	billboard.StudsToPixels = 14
 	billboard.MaxDistance = 140
 	billboard.Parent = head
 

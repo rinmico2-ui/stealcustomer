@@ -70,7 +70,7 @@ local function createPrompt(name: string, actionText: string, parent: BasePart):
 	return prompt
 end
 
-local function buildPlot(index: number, plotFolder: Folder, spawnFolder: Folder): PlotParts
+local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Instance): PlotParts
 	local plotX = (index - (PLOT_COUNT + 1) / 2) * PLOT_SPACING
 	local model = Instance.new("Folder")
 	model.Name = `Plot_{index}`
@@ -192,7 +192,6 @@ local function buildPlot(index: number, plotFolder: Folder, spawnFolder: Folder)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "OwnerSign"
 	billboard.Size = UDim2.fromOffset(420, 94)
-	billboard.StudsToPixels = 14
 	billboard.MaxDistance = 180
 	billboard.AlwaysOnTop = true
 	billboard.Parent = sign
@@ -259,8 +258,19 @@ function EnvironmentBuilder.Build()
 	end
 	_built = true
 
-	local plotFolder = workspace:WaitForChild("RestaurantPlots")
-	local spawnFolder = workspace:WaitForChild("CustomerSpawns")
+	local plotFolder = workspace:FindFirstChild("RestaurantPlots")
+	if not plotFolder or not plotFolder:IsA("Folder") then
+		plotFolder = Instance.new("Folder")
+		plotFolder.Name = "RestaurantPlots"
+		plotFolder.Parent = workspace
+	end
+
+	local spawnFolder = workspace:FindFirstChild("CustomerSpawns")
+	if not spawnFolder or not spawnFolder:IsA("Folder") then
+		spawnFolder = Instance.new("Folder")
+		spawnFolder.Name = "CustomerSpawns"
+		spawnFolder.Parent = workspace
+	end
 
 	createPart(
 		"PlazaFloor",

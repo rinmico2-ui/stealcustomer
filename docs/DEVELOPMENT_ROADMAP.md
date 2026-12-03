@@ -64,6 +64,7 @@ Goal: one restaurant, one customer, one burger, one served order, real money —
 - [x] Modern concrete/glass/wood/landscaping palette and daytime lighting
 - [x] `docs/MAP_LAYOUT.md` with dimensions and collision analysis
 - [x] Gameplay systems, ownership, economy and UI untouched
+- [x] Plaza design vendor NPC kiosk with ProximityPrompt stall design purchases (`CosmeticService`)
 - [ ] Studio visual review and two-player NPC route test
 
 ## Phase 2 — Restaurant growth

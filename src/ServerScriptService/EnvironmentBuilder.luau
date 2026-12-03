@@ -451,6 +451,46 @@ local function buildPlaza(decor: Folder)
 		)
 		orb(`PlazaBush_{planterIndex}`, 1.6, spot + Vector3.new(0, 1.3, 0), Palette.Green, nil, decor, 0)
 	end
+
+	-- Plaza flower beds: small colourful clusters between trees and walkways.
+	local flowerBedSpots = {
+		Vector3.new(18, 0, -8),
+		Vector3.new(-18, 0, -8),
+		Vector3.new(18, 0, 8),
+		Vector3.new(-18, 0, 8),
+	}
+	for bedIndex, bedSpot in ipairs(flowerBedSpots) do
+		for flower = 1, 5 do
+			orb(
+				`PlazaFlower_${bedIndex}_${flower}`,
+				0.55,
+				bedSpot + Vector3.new((flower - 1) * 2.4 - 4.8, 0.35, (if flower % 2 == 0 then 1.2 else -1.2)),
+				(flower % 2 == 0 and Palette.FlowerPink) or Palette.FlowerGold,
+				nil,
+				decor,
+				0
+			)
+		end
+	end
+
+	-- Plaza trash bins beside the main pedestrian walkways.
+	local binSpots = {
+		Vector3.new(0, 0, -16),
+		Vector3.new(0, 0, 16),
+		Vector3.new(16, 0, 0),
+		Vector3.new(-16, 0, 0),
+	}
+	for binIndex, binSpot in ipairs(binSpots) do
+		orb(`PlazaBin_${binIndex}`, 1.5, binSpot + Vector3.new(0, 0.75, 0), Palette.Charcoal, nil, decor, 0)
+		block(
+			`PlazaBinLid_${binIndex}`,
+			Vector3.new(1.7, 0.35, 1.7),
+			binSpot + Vector3.new(0, 1.85, 0),
+			Palette.ConcreteDark,
+			nil,
+			decor
+		)
+	end
 end
 
 local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Instance): PlotParts

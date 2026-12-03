@@ -826,7 +826,7 @@ local function buildVendor(decor: Folder)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "VendorSign"
-	billboard.Size = UDim2.fromOffset(360, 90)
+	billboard.Size = UDim2.fromOffset(440, 150)
 	billboard.MaxDistance = 150
 	billboard.AlwaysOnTop = true
 	billboard.Parent = head
@@ -834,10 +834,11 @@ local function buildVendor(decor: Folder)
 	text.Name = "VendorLabel"
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Text = "DESIGN SHOP"
+	text.Text = "DESIGN SHOP\nClassic - Free\nGarden - 150\nSunset - 300\nOcean - 300"
 	text.Font = Enum.Font.GothamBold
 	text.TextColor3 = Palette.ConcreteWhite
 	text.TextScaled = true
+	text.TextXAlignment = Enum.TextXAlignment.Center
 	text.Parent = billboard
 
 	local prompt = Instance.new("ProximityPrompt")
@@ -887,10 +888,10 @@ function EnvironmentBuilder.Build()
 	spawnLocation.Enabled = true
 
 	local lighting = game:GetService("Lighting")
-	lighting.Ambient = Color3.fromRGB(108, 112, 116)
-	lighting.OutdoorAmbient = Color3.fromRGB(204, 210, 216)
-	lighting.Brightness = 1.15
-	lighting.ClockTime = 13.5
+	lighting.Ambient = Color3.fromRGB(84, 88, 94)
+	lighting.OutdoorAmbient = Color3.fromRGB(168, 176, 184)
+	lighting.Brightness = 0.85
+	lighting.ClockTime = 12.0
 end
 
 function EnvironmentBuilder.GetPlotPosition(index: number): Vector3

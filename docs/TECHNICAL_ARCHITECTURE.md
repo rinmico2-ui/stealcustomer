@@ -99,7 +99,7 @@ Runtime containers declared directly in the Rojo map: `ReplicatedStorage.Assets`
 | `LeaderboardService` | 80 | Rankings | Phase 4 planned |
 | `MatchService` | 90 | Round phase | Phase 4 planned |
 
-Client controllers: `StateController` (snapshot cache) and `HUDController` (UI and input), both Phase 1. Server-only helpers: `RecipeCatalog.luau` and `EnvironmentBuilder.luau`.
+Client controllers: `StateController` (snapshot cache), `HUDController` (UI and input), and `FeedbackController` (floating reward/arrival callouts). Server-only helpers: `RecipeCatalog.luau` and `EnvironmentBuilder.luau`. The latter owns the plaza, plots, props, lighting, and upgrade visuals while keeping the public API stable for gameplay services.
 
 ## 6. How components communicate
 
@@ -212,7 +212,7 @@ Then in Roblox Studio: Play → Output should show **8 services** and **2 contro
 | Service/controller bootstraps with discovery | Done |
 | Restaurants, 500 starting coins, upgrades | Implemented |
 | Customer NPC, burger order, cook, serve, reward | Implemented |
-| Procedural plaza, plots, stations, signage, lighting | Implemented |
+| Procedural plaza, plots, stations, signage, lighting | Implemented + visually redesigned |
 | HUD with money/order/progress/buttons/toasts | Implemented |
 | Two-player Studio playtest | Pending manual verification |
 | DataStore persistence | Deferred to Phase 4 — progress resets on rejoin |

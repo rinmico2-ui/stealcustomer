@@ -41,6 +41,18 @@ Goal: one restaurant, one customer, one burger, one served order, real money —
 
 **Not in Phase 1:** DataStore persistence. Player progress resets on rejoin by design.
 
+## Phase 1.5 — Visual redesign ✅ implemented, pending Studio look
+
+- [x] Central plaza: patterned pavement, fountain centerpiece, trees, flowers, benches, bins, street lamps
+- [x] Roads, sidewalks, dashed lines, and four paths connecting plaza to plots
+- [x] Four restaurant plots with unique accent colours, glass windows, doors, awnings, roofs, signs, counters, seating, planters
+- [x] Camera-friendly open fronts and clear plot boundaries
+- [x] Daylight lighting, warm interior and lamp lights
+- [x] Level-based upgrade visuals (neon trim, string lights, planters, lit sign panel, roof gem)
+- [x] Floating reward popups and customer-arrival callouts
+- [ ] Visual review in Roblox Studio and part-count sanity check
+- [-] Custom meshes/textures — not created; procedural primitives only
+
 ## Phase 2 — Restaurant growth
 
 - [ ] Seating capacity and multiple simultaneous customers

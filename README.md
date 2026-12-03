@@ -48,7 +48,7 @@ The plaza, four restaurant plots, grills, upgrade stands, NPC customers, and HUD
 │   │   ├── EnvironmentBuilder.luau   # Procedural plaza and restaurant plots
 │   │   └── Bootstrap.server.luau     # Service discovery + lifecycle
 │   ├── StarterPlayer/StarterPlayerScripts/
-│   │   ├── Controllers/              # StateController, HUDController
+│   │   ├── Controllers/              # StateController, HUDController, FeedbackController
 │   │   └── Client.client.luau        # Controller discovery + lifecycle
 │   └── StarterGui/                   # UI created by controllers at runtime
 ├── assets/                           # Source art/audio/meshes, not synced by Rojo

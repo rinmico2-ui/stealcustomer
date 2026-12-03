@@ -128,12 +128,23 @@ Mobile gets equivalent touch buttons; UI must be responsive from the start.
 
 - **Style:** premium colorful stylized 3D — soft shapes, saturated but harmonious palette, clean silhouettes.
 - **Environments:** detailed restaurant interiors and facades with distinct themes, signage, lighting, and props; no default-block look.
-- **Materials:** consistent PBR-ish material language (brushed metal, warm wood, glossy tiles, soft fabric), deliberate color coding per restaurant.
+- **Materials:** consistent material language (brushed metal, warm wood, glass, neon accents), deliberate color coding per restaurant.
 - **Food:** attractive, exaggeratedly readable models with strong color contrast and small idle animations.
-- **Characters:** stylized customers with expressive faces and clear state indicators (patience ring, mood).
+- **Characters:** stylized customers with expressive state indicators (patience ring, mood).
 - **UI:** professional, mobile-friendly, consistent spacing/typography, animated transitions, no raw default Roblox dialogs.
 - **Animation:** smooth TweenService-driven transitions for UI and dish movement; lightweight idle/action animations for characters.
 - **Performance:** reuse models, cap effects, avoid per-frame UI rebuilds; batch state updates.
+
+### Implemented environment (visual redesign)
+
+Built procedurally at runtime by `EnvironmentBuilder.luau`:
+
+- **Central plaza:** patterned pavement, a glowing fountain centerpiece, six trees, six flower beds, four benches with bins, seven street lamps, and a district sign.
+- **Roads:** a road with dashed centre line, two sidewalks, and four coloured paths linking the plaza to each plot.
+- **Restaurants:** four plots with distinct accent colours, glass windows, doors, striped awnings, roofs, branded billboard signs, counters, grills, outdoor seating, planters, and warm interior lighting. Front walls are open/low so third-person cameras are not obstructed.
+- **Upgrade visuals:** level 2 adds neon trim, string lights, a planter and extra lighting; level 3 adds a lit sign panel, roof trim and a rooftop gem. All are rebuilt from the player's level.
+- **Feedback:** floating reward popups and customer-arrival callouts are rendered client-side by `FeedbackController.luau`.
+- **Assets:** procedural primitive geometry only. No custom meshes or textures are claimed to exist.
 
 ## Audio direction
 

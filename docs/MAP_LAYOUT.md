@@ -5,7 +5,7 @@ The map is generated at runtime by `src/ServerScriptService/EnvironmentBuilder.l
 ## World structure
 
 - **Ground:** 210 × 210 studs of grassy meadow with twelve lighter/darker meadow patches and small flowers, centred at (0, 0, 0).
-- **Central plaza:** 56 × 56 studs of white paving, centred at (0, 0, 0). Paving grid, modern fountain, four trees, six benches, eight lamps, eight planters, four flower beds and four trash bins.
+- **Central plaza:** 56 × 56 studs of white paving, centred at (0, 0, 0). Paving grid, modern fountain, four trees, six benches, eight lamps, eight planters, four flower beds and four trash bins. **Lighting (final):** Ambient `RGB(84,88,94)`, OutdoorAmbient `RGB(168,176,184)`, Brightness `0.85`, soft morning sky `ClockTime 12.0`.
 - **Inner ring road:** four 68-stud modern asphalt segments at z = ±40 and x = ±40, with raised concrete curbs, lane markings, sidewalks at ±34.5, four road spurs and zebra crossings to the plots.
 - **Outer ring road:** four 180-stud segments at z = ±88 and x = ±88, beyond every plot's level-3 boundary.
 - **Connectors:** four segments at x = 0 and z = 0 between the inner and outer rings, passing only through the gaps between plots.

@@ -93,4 +93,6 @@ for _, service in ipairs(services) do
 	end
 end
 
-print(`[Steal My Customers] Booted {#services} server service(s).`)
+local GameConfig = require(game.ReplicatedStorage.Shared.Config.GameConfig)
+local Environment = require(script.Parent:WaitForChild("EnvironmentBuilder"))
+print(`[Steal My Customers] v{GameConfig.Version} booted {#services} service(s); plaza built: {Environment.IsBuilt()}.`)

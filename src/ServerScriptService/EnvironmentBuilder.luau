@@ -409,6 +409,28 @@ local function buildPlaza(decor: Folder)
 
 	block("SignPost", Vector3.new(0.3, 4, 0.3), Vector3.new(0, 2, 38), Palette.Metal, Enum.Material.Metal, decor)
 	block("SignBoard", Vector3.new(7, 1.6, 0.25), Vector3.new(0, 4.4, 38), Palette.Cocoa, nil, decor)
+
+	-- Welcome arch at the player spawn: instantly readable landmark.
+	block("TitlePostLeft", Vector3.new(1, 8, 1), Vector3.new(-6.5, 4, 36), Palette.Cocoa, nil, decor)
+	block("TitlePostRight", Vector3.new(1, 8, 1), Vector3.new(6.5, 4, 36), Palette.Cocoa, nil, decor)
+	block("TitleBeam", Vector3.new(14, 1.1, 1), Vector3.new(0, 8.4, 36), Palette.FlowerGold, Enum.Material.Neon, decor)
+	local titleBoard =
+		block("TitleBoard", Vector3.new(13, 2.4, 0.3), Vector3.new(0, 9.9, 36), Palette.Cocoa, nil, decor)
+	local titleGui = Instance.new("BillboardGui")
+	titleGui.Name = "TitleSign"
+	titleGui.Size = UDim2.fromOffset(620, 120)
+	titleGui.MaxDistance = 220
+	titleGui.AlwaysOnTop = true
+	titleGui.Parent = titleBoard
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Name = "Title"
+	titleLabel.Size = UDim2.fromScale(1, 1)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "STEAL MY CUSTOMERS!"
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextColor3 = Palette.Cream
+	titleLabel.TextScaled = true
+	titleLabel.Parent = titleGui
 end
 
 local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Instance): PlotParts
@@ -654,6 +676,10 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 end
 
 local EnvironmentBuilder = {}
+
+function EnvironmentBuilder.IsBuilt(): boolean
+	return _built
+end
 
 function EnvironmentBuilder.Build()
 	if _built then

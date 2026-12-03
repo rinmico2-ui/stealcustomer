@@ -47,6 +47,14 @@
 
       "Bootstrap": {
         "$path": "src/ServerScriptService/Bootstrap.server.luau"
+      },
+
+      "RecipeCatalog": {
+        "$path": "src/ServerScriptService/RecipeCatalog.luau"
+      },
+
+      "EnvironmentBuilder": {
+        "$path": "src/ServerScriptService/EnvironmentBuilder.luau"
       }
     },
 

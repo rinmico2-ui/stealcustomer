@@ -4,7 +4,7 @@
 return {
 	-- Customers
 	CustomerSpawnInterval = 5,
-	MaxCustomersPerRestaurant = 8,
+	MaxCustomersPerRestaurant = 1,
 	CustomerPatienceSeconds = 45,
 	CustomerWalkSpeed = 8,
 	LoyaltyGainPerServedOrder = 12,
@@ -17,10 +17,18 @@ return {
 	MaxConcurrentCookJobs = 2,
 
 	-- Restaurant progression
-	UpgradeBaseCost = 150,
+	UpgradeBaseCost = 250,
 	UpgradeCostMultiplier = 1.6,
+	UpgradeMaxLevel = 3,
+	CookSpeedBonusPerUpgrade = 0.2,
+	SeatBonusPerUpgrade = 2,
 	BaseSeatingCapacity = 4,
 	AttractionPerLevel = 8,
+
+	-- Interaction
+	InteractionRangeStuds = 12,
+	ActionRateLimitSeconds = 0.2,
+	CustomerRespawnDelay = 2,
 
 	-- Competition
 	LureBaseChance = 0.25,

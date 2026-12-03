@@ -83,22 +83,23 @@ Runtime containers declared directly in the Rojo map: `ReplicatedStorage.Assets`
 
 `Bootstrap.server.luau` and `Client.client.luau` discover ModuleScripts in their respective folders, sort by `Priority` then name, call `Init` on all, then `Start` on all, with `pcall` per call. A module failing validation is skipped with a `warn`; one bad system cannot stop the rest of the game from booting. Dependencies are resolved through the context's `Get(name)` rather than circular `require`s.
 
-## 5. Service catalog (planned; none implemented yet)
+## 5. Service catalog
 
-| Service | Priority | Owns | Key operations |
+| Service | Priority | Owns | Status |
 | --- | --- | --- | --- |
-| `DataService` | 10 | `PlayerData` cache + DataStore IO | Load, save, get, mutate |
-| `EconomyService` | 20 | Money ledger | Deposit, withdraw, spend (validated) |
-| `RestaurantService` | 30 | Restaurant records, plots, levels, upgrades | Assign plot, upgrade, rename, stats |
-| `RecipeService` | 35 | Static recipe catalog | Get recipe, cost, price, unlock rules |
-| `KitchenService` | 40 | Station state machines, cook jobs | Start cook, collect, cancel |
-| `CustomerService` | 50 | NPC lifecycle, spawning, patience, loyalty | Spawn, seat, tick, leave |
-| `OrderService` | 60 | Order queue and delivery | Place, fulfill, expire |
-| `CompetitionService` | 70 | Lure/steal, cooldowns, defense | Lure customer, reputation changes |
-| `LeaderboardService` | 80 | Rankings | Recompute, publish |
-| `MatchService` | 90 | Round phase | Start, end, reset |
+| `DataService` | 10 | `PlayerData` cache, snapshot pushes | **Phase 1 implemented** (in-memory only) |
+| `EconomyService` | 20 | Money ledger | **Phase 1 implemented** |
+| `RestaurantService` | 30 | Plot assignment, levels, upgrades, signs | **Phase 1 implemented** |
+| `RecipeService` | 35 | Server-only recipe catalog | **Phase 1 implemented** |
+| `KitchenService` | 40 | Grill jobs, burger inventory | **Phase 1 implemented** |
+| `CustomerService` | 50 | NPC lifecycle, patience, order indicator | **Phase 1 implemented** (walk-to, no pathfinding) |
+| `OrderService` | 60 | Order queue, exactly-once serving reward | **Phase 1 implemented** |
+| `ActionRouter` | 95 | Validated client ingress | **Phase 1 implemented** |
+| `CompetitionService` | 70 | Lure/steal, cooldowns, defense | Phase 3 planned |
+| `LeaderboardService` | 80 | Rankings | Phase 4 planned |
+| `MatchService` | 90 | Round phase | Phase 4 planned |
 
-Services are introduced one per roadmap task. The table is the target architecture, not shipped code.
+Client controllers: `StateController` (snapshot cache) and `HUDController` (UI and input), both Phase 1. Server-only helpers: `RecipeCatalog.luau` and `EnvironmentBuilder.luau`.
 
 ## 6. How components communicate
 
@@ -199,17 +200,20 @@ rojo build default.project.json -o StealMyCustomers.rbxl
 
 Verified locally: `rojo build default.project.json -o StealMyCustomers.rbxl` succeeds (Rojo 7.7.1), `selene src` reports 0 errors/warnings/parse errors, and `stylua --check src` is clean.
 
-Then in Roblox Studio: Play → Output should show 0 services and 0 controllers at foundation stage. After each system lands, update those counts in the verification checklist.
+Then in Roblox Studio: Play → Output should show **8 services** and **2 controllers**. `luau-analyze` cannot run on this machine because Smart App Control blocks that binary; Selene provides parse/lint coverage instead.
 
-## 12. Current foundation state
+## 12. Current state — Phase 1
 
 | Item | State |
 | --- | --- |
 | Rojo map + runtime containers | Done |
-| Shared config + types | Done |
+| Shared config + types | Done (4 players, burger recipe config) |
 | Remote declarations + registry | Done |
 | Service/controller bootstraps with discovery | Done |
-| Empty Services/Controllers/StarterGui folders | Done (ready for Phase 1) |
-| Gameplay services and controllers | Not started — awaiting Phase 1 approval |
-| DataStore persistence | Planned Phase 4 |
-| UI and 3D environment content | Planned Phase 5 |
+| Restaurants, 500 starting coins, upgrades | Implemented |
+| Customer NPC, burger order, cook, serve, reward | Implemented |
+| Procedural plaza, plots, stations, signage, lighting | Implemented |
+| HUD with money/order/progress/buttons/toasts | Implemented |
+| Two-player Studio playtest | Pending manual verification |
+| DataStore persistence | Deferred to Phase 4 — progress resets on rejoin |
+| Pathfinding, multiple recipes, competition | Deferred to Phases 2–3 |

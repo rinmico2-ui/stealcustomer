@@ -2,7 +2,7 @@
 
 A multiplayer Roblox restaurant tycoon. Players own restaurants on a shared street, attract NPC customers, take orders, cook and serve food, earn money, upgrade their businesses, and lure customers away from rivals.
 
-> **Status: Foundation complete — Phase 0.** The Rojo map, shared config/types, remote contract, bootstraps, design docs, conventions, and dependency list are in place. **No gameplay systems are implemented yet.** See [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
+> **Status: Phase 1 implemented — pending Roblox Studio verification.** A complete first playable loop exists: restaurant assignment, one NPC customer, burger ordering/cooking/serving, server-authoritative coins, and a real upgrade. **Persistence is intentionally not implemented; progress does not survive rejoining.** See [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Quick start
 
@@ -19,14 +19,14 @@ rojo build default.project.json -o StealMyCustomers.rbxl
 rojo serve
 ```
 
-Open the generated `.rbxl` in Roblox Studio and press **Play**. At foundation stage the Output should show:
+Open the generated `.rbxl` in Roblox Studio and press **Play**. The Output should show:
 
 ```
-[Steal My Customers] Booted 0 server service(s).
-[Steal My Customers] Booted 0 client controller(s).
+[Steal My Customers] Booted 8 server service(s).
+[Steal My Customers] Booted 2 client controller(s).
 ```
 
-Zero is expected: services and controllers are added one system at a time in Phase 1+. Generated `.rbxl` / `.rbxlx` files are gitignored.
+The plaza, four restaurant plots, grills, upgrade stands, NPC customers, and HUD are all created at runtime — no manual Studio setup is required. Generated `.rbxl` / `.rbxlx` files are gitignored.
 
 ## Project structure
 
@@ -42,10 +42,13 @@ Zero is expected: services and controllers are added one system at a time in Pha
 │   │   └── Remotes/
 │   │       └── Registry.luau         # Resolves remotes declared in default.project.json
 │   ├── ServerScriptService/
-│   │   ├── Services/                 # Server-authoritative systems (added per phase)
+│   │   ├── Services/                 # Data, Economy, Restaurant, Recipe, Kitchen,
+│   │   │                             # Customer, Order, ActionRouter
+│   │   ├── RecipeCatalog.luau        # Server-only burger definition
+│   │   ├── EnvironmentBuilder.luau   # Procedural plaza and restaurant plots
 │   │   └── Bootstrap.server.luau     # Service discovery + lifecycle
 │   ├── StarterPlayer/StarterPlayerScripts/
-│   │   ├── Controllers/              # Client controllers (added per phase)
+│   │   ├── Controllers/              # StateController, HUDController
 │   │   └── Client.client.luau        # Controller discovery + lifecycle
 │   └── StarterGui/                   # UI created by controllers at runtime
 ├── assets/                           # Source art/audio/meshes, not synced by Rojo

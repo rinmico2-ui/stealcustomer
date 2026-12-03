@@ -21,20 +21,25 @@ Legend: `[x]` done · `[ ]` planned · `[-]` deferred. Update a task when it shi
 - [x] Verify toolchain: `selene src` clean, `stylua --check src` clean
 - [ ] Confirm Studio console shows both boot messages
 
-## Phase 1 — First playable vertical slice
+## Phase 1 — First playable vertical slice ✅ implemented, pending Studio test
 
-Goal: one restaurant, one customer, one recipe, one served order, real money — all server-authoritative.
+Goal: one restaurant, one customer, one burger, one served order, real money — all server-authoritative.
 
-- [ ] `RestaurantService`: assign plot on `PlayerAdded`, create restaurant record
-- [ ] `CustomerService`: spawn one NPC at a spawn point, walk to assigned restaurant
-- [ ] `OrderService`: place an order when the customer is seated
-- [ ] `RecipeService`: define the first recipe in a shared catalog
-- [ ] `KitchenService`: one station, start cook / collect dish
-- [ ] `EconomyService`: debit cost, credit reward, all through one ledger
-- [ ] `OrderService`: serve dish, remove order, pay customer, update loyalty
-- [ ] Action router in the server: validate `start_cook`, `collect_dish`, `serve_order`
-- [ ] `HUDController`: money, order prompt, station timer (basic functional UI)
-- [ ] Playtest end-to-end in Studio with two players
+- [x] `RestaurantService`: unique plot assignment for 4 players, release on leave, owner sign
+- [x] 500 starting coins through `DataService`
+- [x] `RecipeCatalog` + `RecipeService`: server-controlled burger (40 cost / 120 reward)
+- [x] `EnvironmentBuilder`: plaza, 4 plots, grill, upgrade stand, tables, signage, lighting
+- [x] `CustomerService`: NPC spawn, walk to waiting spot, order indicator, patience, exit, cleanup
+- [x] `KitchenService`: validated cooking job, readiness notification, collect burger
+- [x] `OrderService`: place/serve/expire, exactly-once reward, statistics
+- [x] `EconomyService`: sole money writer, validated costs and rewards
+- [x] `RestaurantService`: real upgrade (faster cooking, capacity, attraction, visual trim)
+- [x] `ActionRouter`: allow-listed actions, schema checks, rate limit, ownership checks
+- [x] `StateController` + `HUDController`: full responsive HUD with touch and keyboard input
+- [x] Rojo build, StyLua check, and Selene clean after Phase 1
+- [ ] Playtest end-to-end in Roblox Studio with two players (manual verification required)
+
+**Not in Phase 1:** DataStore persistence. Player progress resets on rejoin by design.
 
 ## Phase 2 — Restaurant growth
 

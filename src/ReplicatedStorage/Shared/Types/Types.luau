@@ -15,6 +15,7 @@ export type PlayerData = {
 	Money: number,
 	Reputation: number,
 	Restaurant: RestaurantData?,
+	Inventory: { [string]: number },
 	Statistics: PlayerStatistics,
 	JoinedAt: number,
 }
@@ -72,6 +73,14 @@ export type RecipeData = {
 	PrepTimeSeconds: number,
 	RequiredLevel: number,
 	StationKind: StationKind,
+}
+
+export type KitchenJobData = {
+	UserId: number,
+	RestaurantId: string,
+	RecipeId: string,
+	StartedAt: number,
+	ReadyAt: number,
 }
 
 export type UpgradeData = {

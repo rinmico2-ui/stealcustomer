@@ -4,7 +4,7 @@
 
 A multiplayer restaurant tycoon set on one shared, colorful street. Each player runs their own restaurant: customers arrive, sit down, order food, and pay. Players cook faster menus, expand seating, decorate, and compete by making rival customers leave early and come to their own restaurant instead.
 
-- **Players:** 6–12 per server.
+- **Players:** 4 per server in Phase 1 (one plot each); 6–12 is the long-term target once plots scale.
 - **Session:** 10–20 minutes, with persistent progression after persistence lands.
 - **Camera:** third-person, street-level, with a zoomed overview for management.
 - **Tone:** bright, playful, premium, low-stakes competition. Stealing customers should feel clever and satisfying, never punishing.
@@ -142,7 +142,9 @@ Mobile gets equivalent touch buttons; UI must be responsive from the start.
 
 ## Scope control
 
-**In for v1:** one street, 1 restaurant type per plot, 3–5 recipes, 2 station types, customer ordering/serving, money, 3 upgrade tracks, basic lure with cooldown, reputation, HUD, leaderboard.
+**In for Phase 1:** one street, 4 plots, exactly one burger recipe, one grill station, one NPC customer per restaurant, ordering/cooking/serving, coins, one upgrade track, HUD.
+
+**In for the full v1:** 3–5 recipes, multiple station types, 3 upgrade tracks, lure with cooldown, reputation, leaderboard.
 
 **Out for v1:** multiple maps, franchises, guilds, trading, pets, monetization, complex pathfinding, full cosmetic catalog. Revisit after the core loop is fun.
 

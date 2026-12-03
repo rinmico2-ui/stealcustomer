@@ -1,8 +1,7 @@
--- Builds the stylized restaurant district on the server at runtime.
--- Public API is preserved for gameplay systems:
---   Build, GetPlotPosition, GetPlot, SetSign, ClearSign, ApplyUpgrade
--- Only Workspace containers declared in default.project.json (plus self-healing
--- folders) are modified; unrelated Workspace content is left alone.
+-- Phase 2A: modern restaurant district with four expandable plots.
+-- Public API used by gameplay is unchanged:
+--   Build, IsBuilt, GetPlotPosition, GetPlot, SetSign, ClearSign, ApplyUpgrade
+-- Runtime-generated only; unrelated Workspace content is never touched.
 
 local GameConfig = require(game.ReplicatedStorage.Shared.Config.GameConfig)
 
@@ -16,39 +15,47 @@ type PlotParts = {
 	waiting: Vector3,
 	spawn: Vector3,
 	exit: Vector3,
+	center: Vector3,
+	facing: number,
 }
 
-local PLOT_SPACING = 32
-local PLOT_COUNT = GameConfig.MaxPlayers
+-- Four symmetric plots around the plaza. Index order is unchanged.
+local PLOT_CENTERS = {
+	Vector3.new(-52, 0, -52),
+	Vector3.new(52, 0, -52),
+	Vector3.new(-52, 0, 52),
+	Vector3.new(52, 0, 52),
+}
+
+-- +1 faces toward the plaza from the north side, -1 from the south side.
+local PLOT_FACINGS = { 1, 1, -1, -1 }
+local PLOT_COUNT = math.min(GameConfig.MaxPlayers, #PLOT_CENTERS)
+
+-- Reserved land for each plot. Identical for all four.
+local STARTER_SIZE = Vector2.new(18, 14)
+local LEVEL2_SIZE = Vector2.new(30, 24)
+local LEVEL3_SIZE = Vector2.new(44, 36)
 
 local Palette = {
-	Ground = Color3.fromRGB(245, 235, 218),
-	Pavement = Color3.fromRGB(255, 250, 240),
-	PavementLine = Color3.fromRGB(255, 209, 102),
-	Road = Color3.fromRGB(96, 102, 122),
-	RoadLine = Color3.fromRGB(255, 245, 220),
-	Sidewalk = Color3.fromRGB(226, 214, 196),
-	Wood = Color3.fromRGB(176, 121, 74),
-	Stone = Color3.fromRGB(224, 220, 212),
-	Cocoa = Color3.fromRGB(43, 27, 23),
-	Cream = Color3.fromRGB(255, 250, 240),
-	Water = Color3.fromRGB(126, 205, 232),
-	LeafDark = Color3.fromRGB(63, 145, 112),
-	LeafLight = Color3.fromRGB(105, 190, 138),
-	FlowerPink = Color3.fromRGB(255, 145, 180),
-	FlowerGold = Color3.fromRGB(255, 209, 102),
-	FlowerWhite = Color3.fromRGB(255, 250, 240),
-	Glass = Color3.fromRGB(190, 230, 245),
-	Station = Color3.fromRGB(62, 62, 70),
-	Metal = Color3.fromRGB(150, 160, 172),
-	WarmLight = Color3.fromRGB(255, 214, 150),
+	Ground = Color3.fromRGB(232, 234, 232),
+	ConcreteWhite = Color3.fromRGB(245, 246, 244),
+	ConcreteLight = Color3.fromRGB(214, 218, 220),
+	ConcreteDark = Color3.fromRGB(178, 184, 188),
+	Charcoal = Color3.fromRGB(48, 52, 58),
+	Glass = Color3.fromRGB(186, 220, 236),
+	Wood = Color3.fromRGB(176, 132, 88),
+	Green = Color3.fromRGB(86, 150, 110),
+	GreenDark = Color3.fromRGB(58, 115, 84),
+	WarmLight = Color3.fromRGB(255, 224, 176),
+	Water = Color3.fromRGB(128, 196, 218),
+	Marking = Color3.fromRGB(250, 250, 245),
 }
 
 local PlotAccents = {
-	Color3.fromRGB(255, 138, 61),
-	Color3.fromRGB(79, 209, 165),
-	Color3.fromRGB(122, 178, 255),
-	Color3.fromRGB(255, 209, 102),
+	Color3.fromRGB(108, 168, 158),
+	Color3.fromRGB(140, 166, 196),
+	Color3.fromRGB(196, 146, 120),
+	Color3.fromRGB(168, 156, 196),
 }
 
 local _plots: { [number]: PlotParts } = {}
@@ -70,7 +77,6 @@ local function block(
 	part.Color = color
 	part.Material = material or Enum.Material.SmoothPlastic
 	part.Anchored = true
-	part.CanCollide = true
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Transparency = transparency or 0
@@ -110,7 +116,7 @@ local function addLight(
 	position: Vector3,
 	parent: Instance
 )
-	local housing = orb(name, 0.8, position, color, Enum.Material.Neon, parent, 0)
+	local housing = orb(name, 0.55, position, color, Enum.Material.SmoothPlastic, parent, 0)
 	local light = Instance.new("PointLight")
 	light.Name = `${name}_Light`
 	light.Color = color
@@ -129,333 +135,345 @@ local function ensureFolder(name: string, parent: Instance): Folder
 	return folder :: Folder
 end
 
-local function buildPlaza(decor: Folder)
-	block(
-		"PlazaFloor",
-		Vector3.new(180, 1, 124),
-		Vector3.new(0, -0.5, 0),
-		Palette.Ground,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
+local function buildRoads(decor: Folder)
+	block("Ground", Vector3.new(210, 1, 210), Vector3.new(0, -0.5, 0), Palette.Ground, nil, decor)
 
-	block(
-		"CentralPavement",
-		Vector3.new(58, 0.08, 58),
-		Vector3.new(0, 0.04, 0),
-		Palette.Pavement,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
+	-- Inner ring road only spans the gaps between plots; it never crosses reserved land.
+	block("RoadNorth", Vector3.new(68, 0.08, 8), Vector3.new(0, 0.05, -40), Palette.ConcreteDark, nil, decor)
+	block("RoadSouth", Vector3.new(68, 0.08, 8), Vector3.new(0, 0.05, 40), Palette.ConcreteDark, nil, decor)
+	block("RoadWest", Vector3.new(8, 0.08, 68), Vector3.new(-40, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("RoadEast", Vector3.new(8, 0.08, 68), Vector3.new(40, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
-	for stripe = 1, 8 do
-		local angle = (stripe - 1) * 22.5
-		local line = block(
-			`PavementLine_{stripe}`,
-			Vector3.new(52, 0.06, 0.5),
-			Vector3.new(0, 0.1, 0),
-			Palette.PavementLine,
-			Enum.Material.SmoothPlastic,
-			decor
-		)
-		line.Orientation = Vector3.new(0, angle, 0)
-		line.CanCollide = false
-	end
+	-- Outer ring sits beyond every plot's level-3 boundary.
+	block("OuterRoadNorth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, -78), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadSouth", Vector3.new(180, 0.08, 8), Vector3.new(0, 0.05, 78), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadWest", Vector3.new(8, 0.08, 180), Vector3.new(-78, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("OuterRoadEast", Vector3.new(8, 0.08, 180), Vector3.new(78, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
-	-- Road, sidewalks, and dashed centre line.
-	block(
-		"Road",
-		Vector3.new(180, 0.08, 10),
-		Vector3.new(0, 0.05, 28),
-		Palette.Road,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
-	block(
-		"NorthSidewalk",
-		Vector3.new(180, 0.1, 3),
-		Vector3.new(0, 0.1, 21.5),
-		Palette.Sidewalk,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
-	block(
-		"SouthSidewalk",
-		Vector3.new(180, 0.1, 3),
-		Vector3.new(0, 0.1, 34.5),
-		Palette.Sidewalk,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
+	-- Connectors run through the open gaps between plots.
+	block("ConnectorNorth", Vector3.new(8, 0.08, 38), Vector3.new(0, 0.05, -59), Palette.ConcreteDark, nil, decor)
+	block("ConnectorSouth", Vector3.new(8, 0.08, 38), Vector3.new(0, 0.05, 59), Palette.ConcreteDark, nil, decor)
+	block("ConnectorWest", Vector3.new(38, 0.08, 8), Vector3.new(-59, 0.05, 0), Palette.ConcreteDark, nil, decor)
+	block("ConnectorEast", Vector3.new(38, 0.08, 8), Vector3.new(59, 0.05, 0), Palette.ConcreteDark, nil, decor)
 
-	for dash = 1, 12 do
+	-- Sidewalks on the inner edge of the ring road.
+	block("WalkNorth", Vector3.new(68, 0.1, 3), Vector3.new(0, 0.1, -34.5), Palette.ConcreteLight, nil, decor)
+	block("WalkSouth", Vector3.new(68, 0.1, 3), Vector3.new(0, 0.1, 34.5), Palette.ConcreteLight, nil, decor)
+	block("WalkWest", Vector3.new(3, 0.1, 68), Vector3.new(-34.5, 0.1, 0), Palette.ConcreteLight, nil, decor)
+	block("WalkEast", Vector3.new(3, 0.1, 68), Vector3.new(34.5, 0.1, 0), Palette.ConcreteLight, nil, decor)
+
+	for dash = 1, 7 do
+		local offset = -30 + (dash - 1) * 10
 		block(
-			`RoadDash_{dash}`,
-			Vector3.new(4, 0.04, 0.35),
-			Vector3.new(-77 + (dash - 1) * 14, 0.11, 28),
-			Palette.RoadLine,
-			Enum.Material.SmoothPlastic,
+			`RoadMarkN_{dash}`,
+			Vector3.new(4, 0.03, 0.28),
+			Vector3.new(offset, 0.1, -40),
+			Palette.Marking,
+			nil,
 			decor,
-			0.1
+			0.2
+		).CanCollide =
+			false
+		block(
+			`RoadMarkS_{dash}`,
+			Vector3.new(4, 0.03, 0.28),
+			Vector3.new(offset, 0.1, 40),
+			Palette.Marking,
+			nil,
+			decor,
+			0.2
+		).CanCollide =
+			false
+		block(
+			`RoadMarkW_{dash}`,
+			Vector3.new(0.28, 0.03, 4),
+			Vector3.new(-40, 0.1, offset),
+			Palette.Marking,
+			nil,
+			decor,
+			0.2
+		).CanCollide =
+			false
+		block(
+			`RoadMarkE_{dash}`,
+			Vector3.new(0.28, 0.03, 4),
+			Vector3.new(40, 0.1, offset),
+			Palette.Marking,
+			nil,
+			decor,
+			0.2
 		).CanCollide =
 			false
 	end
 
+	-- Pedestrian spurs from the inner ring road to every plot entrance.
 	for index = 1, PLOT_COUNT do
-		local plotX = (index - (PLOT_COUNT + 1) / 2) * PLOT_SPACING
+		local center = PLOT_CENTERS[index]
+		local facing = PLOT_FACINGS[index]
 		block(
-			`PlotPath_{index}`,
-			Vector3.new(4.5, 0.08, 14),
-			Vector3.new(plotX, 0.08, 10),
-			Palette.PavementLine,
-			Enum.Material.SmoothPlastic,
+			`PlotSpur_{index}`,
+			Vector3.new(5, 0.08, 7),
+			Vector3.new(center.X, 0.09, center.Z + facing * 10.5),
+			Palette.ConcreteWhite,
+			nil,
 			decor
 		)
+		for bollard = 1, 3 do
+			block(
+				`Bollard_{index}_{bollard}`,
+				Vector3.new(0.35, 1.1, 0.35),
+				Vector3.new(center.X - 2.5, 0.55, center.Z + facing * (12 + bollard * 2)),
+				Palette.Charcoal,
+				nil,
+				decor
+			)
+		end
+	end
+end
+
+local function buildPlaza(decor: Folder)
+	block("PlazaDeck", Vector3.new(56, 0.24, 56), Vector3.new(0, 0.12, 0), Palette.ConcreteWhite, nil, decor)
+
+	for tile = 1, 6 do
+		local offset = -24 + (tile - 1) * 8
+		block(
+			`PlazaGridX_{tile}`,
+			Vector3.new(54, 0.04, 0.25),
+			Vector3.new(0, 0.26, offset),
+			Palette.ConcreteLight,
+			nil,
+			decor
+		).CanCollide =
+			false
+		block(
+			`PlazaGridZ_{tile}`,
+			Vector3.new(0.25, 0.04, 54),
+			Vector3.new(offset, 0.26, 0),
+			Palette.ConcreteLight,
+			nil,
+			decor
+		).CanCollide =
+			false
 	end
 
-	-- Central fountain.
-	block(
-		"FountainBase",
-		Vector3.new(15, 0.7, 15),
-		Vector3.new(0, 0.35, 0),
-		Palette.Stone,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
+	-- Modern central water feature.
+	block("FountainBase", Vector3.new(14, 0.7, 14), Vector3.new(0, 0.55, 0), Palette.Charcoal, nil, decor)
 	block(
 		"FountainWater",
-		Vector3.new(13.4, 0.12, 13.4),
-		Vector3.new(0, 0.76, 0),
+		Vector3.new(12.4, 0.12, 12.4),
+		Vector3.new(0, 0.96, 0),
 		Palette.Water,
 		Enum.Material.Glass,
 		decor,
-		0.35
+		0.3
 	).CanCollide =
 		false
-	block(
-		"FountainPillar",
-		Vector3.new(2.2, 2.6, 2.2),
-		Vector3.new(0, 2, 0),
-		Palette.Stone,
-		Enum.Material.SmoothPlastic,
-		decor
-	)
-	orb("FountainTop", 3, Vector3.new(0, 3.8, 0), Palette.FlowerGold, Enum.Material.Neon, decor, 0)
-	for corner = 1, 4 do
-		local angle = (corner - 1) * math.pi / 2
-		orb(
-			`FountainJet_{corner}`,
-			1.4,
-			Vector3.new(math.cos(angle) * 4.8, 1.4, math.sin(angle) * 4.8),
-			Palette.Water,
-			Enum.Material.Glass,
-			decor,
-			0.3
-		)
-	end
-	addLight("FountainGlow", Palette.Water, 0.9, 26, Vector3.new(0, 4, 0), decor)
+	block("FountainColumn", Vector3.new(2.2, 3, 2.2), Vector3.new(0, 2.4, 0), Palette.ConcreteWhite, nil, decor)
+	orb("FountainOrb", 2.6, Vector3.new(0, 4.6, 0), Palette.Water, Enum.Material.Glass, decor, 0.2)
+	addLight("FountainLight", Palette.WarmLight, 0.5, 20, Vector3.new(0, 4.8, 0), decor)
 
-	-- Trees, flowers, benches, bins, and street lamps.
-	local treePositions = {
-		Vector3.new(-26, 0, -18),
-		Vector3.new(26, 0, -18),
-		Vector3.new(-26, 0, 16),
-		Vector3.new(26, 0, 16),
-		Vector3.new(-68, 0, 0),
-		Vector3.new(68, 0, 0),
+	-- Landscaping: modern planters, trees, benches, lamps.
+	local treeSpots = {
+		Vector3.new(-20, 0, -20),
+		Vector3.new(20, 0, -20),
+		Vector3.new(-20, 0, 20),
+		Vector3.new(20, 0, 20),
 	}
-
-	for treeIndex, treePosition in ipairs(treePositions) do
+	for treeIndex, spot in ipairs(treeSpots) do
+		block(
+			`TreePlanter_{treeIndex}`,
+			Vector3.new(4, 0.8, 4),
+			spot + Vector3.new(0, 0.65, 0),
+			Palette.ConcreteLight,
+			nil,
+			decor
+		)
 		block(
 			`TreeTrunk_{treeIndex}`,
-			Vector3.new(0.9, 3.2, 0.9),
-			treePosition + Vector3.new(0, 1.6, 0),
+			Vector3.new(0.5, 2.6, 0.5),
+			spot + Vector3.new(0, 2.3, 0),
 			Palette.Wood,
 			Enum.Material.Wood,
 			decor
 		)
-		orb(`TreeCrownLow_{treeIndex}`, 5, treePosition + Vector3.new(0, 4.2, 0), Palette.LeafDark, nil, decor, 0)
-		orb(`TreeCrownMid_{treeIndex}`, 4, treePosition + Vector3.new(0, 5.6, 0), Palette.LeafLight, nil, decor, 0)
-		orb(`TreeCrownTop_{treeIndex}`, 2.8, treePosition + Vector3.new(0, 6.8, 0), Palette.LeafLight, nil, decor, 0)
+		orb(`TreeCrown_{treeIndex}`, 4.5, spot + Vector3.new(0, 4.6, 0), Palette.Green, nil, decor, 0)
+		orb(`TreeCrownTop_{treeIndex}`, 3, spot + Vector3.new(0, 6, 0), Palette.GreenDark, nil, decor, 0)
 	end
 
-	local flowerColors = { Palette.FlowerPink, Palette.FlowerGold, Palette.FlowerWhite }
-	local flowerPositions = {
-		Vector3.new(-12, 0, -12),
-		Vector3.new(12, 0, -12),
-		Vector3.new(-12, 0, 12),
-		Vector3.new(12, 0, 12),
-		Vector3.new(-40, 0, 18),
-		Vector3.new(40, 0, 18),
+	local benchSpots = {
+		{ position = Vector3.new(-13, 0, 23), angle = 0 },
+		{ position = Vector3.new(13, 0, 23), angle = 0 },
+		{ position = Vector3.new(-13, 0, -23), angle = 0 },
+		{ position = Vector3.new(13, 0, -23), angle = 0 },
+		{ position = Vector3.new(23, 0, 0), angle = 90 },
+		{ position = Vector3.new(-23, 0, 0), angle = 90 },
 	}
-
-	for bedIndex, bedPosition in ipairs(flowerPositions) do
-		block(
-			`FlowerBed_{bedIndex}`,
-			Vector3.new(2.4, 0.7, 2.4),
-			bedPosition + Vector3.new(0, 0.35, 0),
-			Palette.Stone,
-			nil,
-			decor
-		)
-		for petal = 1, 3 do
-			orb(
-				`Flower_{bedIndex}_{petal}`,
-				1,
-				bedPosition + Vector3.new(-0.7 + (petal - 1) * 0.7, 1, 0),
-				flowerColors[petal],
-				nil,
-				decor,
-				0
-			)
-		end
-	end
-
-	for patch = 1, 6 do
-		local patchX = -60 + (patch - 1) * 24
-		block(
-			`GrassStrip_{patch}`,
-			Vector3.new(14, 0.06, 3),
-			Vector3.new(patchX, 0.08, 41),
-			Palette.LeafLight,
-			nil,
-			decor,
-			0.15
-		).CanCollide =
-			false
-		for bloom = 1, 4 do
-			orb(
-				`GrassFlower_{patch}_{bloom}`,
-				0.7,
-				Vector3.new(patchX - 5 + (bloom - 1) * 3.4, 0.45, 41),
-				bloom % 2 == 0 and Palette.FlowerPink or Palette.FlowerGold,
-				nil,
-				decor,
-				0
-			)
-		end
-	end
-
-	local benchPositions = {
-		Vector3.new(-18, 0, 8),
-		Vector3.new(18, 0, 8),
-		Vector3.new(-18, 0, -8),
-		Vector3.new(18, 0, -8),
-	}
-
-	for benchIndex, benchPosition in ipairs(benchPositions) do
-		block(
+	for benchIndex, bench in ipairs(benchSpots) do
+		local seat = block(
 			`BenchSeat_{benchIndex}`,
-			Vector3.new(4, 0.3, 1.3),
-			benchPosition + Vector3.new(0, 1.1, 0),
+			Vector3.new(3.6, 0.25, 1.1),
+			bench.position + Vector3.new(0, 1.1, 0),
 			Palette.Wood,
 			Enum.Material.Wood,
 			decor
 		)
-		block(
+		seat.Orientation = Vector3.new(0, bench.angle, 0)
+		local back = block(
 			`BenchBack_{benchIndex}`,
-			Vector3.new(4, 1.2, 0.3),
-			benchPosition + Vector3.new(0, 1.8, -0.6),
-			Palette.Wood,
-			Enum.Material.Wood,
-			decor
-		)
-		block(
-			`BenchLegA_{benchIndex}`,
-			Vector3.new(0.4, 1, 0.4),
-			benchPosition + Vector3.new(-1.6, 0.5, 0),
-			Palette.Stone,
+			Vector3.new(3.6, 1, 0.22),
+			bench.position + Vector3.new(0, 1.8, -0.5),
+			Palette.Charcoal,
 			nil,
 			decor
 		)
+		back.Orientation = Vector3.new(0, bench.angle, 0)
 		block(
-			`BenchLegB_{benchIndex}`,
-			Vector3.new(0.4, 1, 0.4),
-			benchPosition + Vector3.new(1.6, 0.5, 0),
-			Palette.Stone,
-			nil,
-			decor
-		)
-		block(
-			`Bin_{benchIndex}`,
-			Vector3.new(1.2, 1.5, 1.2),
-			benchPosition + Vector3.new(2.2, 0.75, 1.4),
-			Palette.Metal,
-			Enum.Material.Metal,
-			decor
-		)
-		block(
-			`BinLid_{benchIndex}`,
-			Vector3.new(1.4, 0.2, 1.4),
-			benchPosition + Vector3.new(2.2, 1.6, 1.4),
-			Palette.Cocoa,
+			`BenchLeg_{benchIndex}`,
+			Vector3.new(0.3, 1, 0.3),
+			bench.position + Vector3.new(-1.4, 0.5, 0),
+			Palette.Charcoal,
 			nil,
 			decor
 		)
 	end
 
-	for lampIndex = 1, 7 do
-		local lampX = -72 + (lampIndex - 1) * 24
+	for lampIndex = 1, 8 do
+		local angle = (lampIndex - 1) * (math.pi / 4)
+		local lampPosition = Vector3.new(math.cos(angle) * 25, 0, math.sin(angle) * 25)
 		block(
-			`LampPost_{lampIndex}`,
-			Vector3.new(0.3, 5, 0.3),
-			Vector3.new(lampX, 2.5, 22),
-			Palette.Metal,
-			Enum.Material.Metal,
+			`PlazaLampPost_{lampIndex}`,
+			Vector3.new(0.22, 5, 0.22),
+			lampPosition + Vector3.new(0, 2.6, 0),
+			Palette.Charcoal,
+			nil,
 			decor
 		)
-		addLight(`StreetLamp_{lampIndex}`, Palette.WarmLight, 0.55, 18, Vector3.new(lampX, 5.2, 22), decor)
+		addLight(`PlazaLamp_{lampIndex}`, Palette.WarmLight, 0.45, 16, lampPosition + Vector3.new(0, 5.2, 0), decor)
 	end
 
-	block("SignPost", Vector3.new(0.3, 4, 0.3), Vector3.new(0, 2, 38), Palette.Metal, Enum.Material.Metal, decor)
-	block("SignBoard", Vector3.new(7, 1.6, 0.25), Vector3.new(0, 4.4, 38), Palette.Cocoa, nil, decor)
-
-	-- Welcome arch at the player spawn: instantly readable landmark.
-	block("TitlePostLeft", Vector3.new(1, 8, 1), Vector3.new(-6.5, 4, 36), Palette.Cocoa, nil, decor)
-	block("TitlePostRight", Vector3.new(1, 8, 1), Vector3.new(6.5, 4, 36), Palette.Cocoa, nil, decor)
-	block("TitleBeam", Vector3.new(14, 1.1, 1), Vector3.new(0, 8.4, 36), Palette.FlowerGold, Enum.Material.Neon, decor)
-	local titleBoard =
-		block("TitleBoard", Vector3.new(13, 2.4, 0.3), Vector3.new(0, 9.9, 36), Palette.Cocoa, nil, decor)
-	local titleGui = Instance.new("BillboardGui")
-	titleGui.Name = "TitleSign"
-	titleGui.Size = UDim2.fromOffset(620, 120)
-	titleGui.MaxDistance = 220
-	titleGui.AlwaysOnTop = true
-	titleGui.Parent = titleBoard
-	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Name = "Title"
-	titleLabel.Size = UDim2.fromScale(1, 1)
-	titleLabel.BackgroundTransparency = 1
-	titleLabel.Text = "STEAL MY CUSTOMERS!"
-	titleLabel.Font = Enum.Font.GothamBold
-	titleLabel.TextColor3 = Palette.Cream
-	titleLabel.TextScaled = true
-	titleLabel.Parent = titleGui
+	for planterIndex = 1, 8 do
+		local angle = (planterIndex - 1) * (math.pi / 4) + math.pi / 8
+		local spot = Vector3.new(math.cos(angle) * 17, 0, math.sin(angle) * 17)
+		block(
+			`PlazaPlanter_{planterIndex}`,
+			Vector3.new(1.8, 0.6, 1.8),
+			spot + Vector3.new(0, 0.6, 0),
+			Palette.ConcreteLight,
+			nil,
+			decor
+		)
+		orb(`PlazaBush_{planterIndex}`, 1.6, spot + Vector3.new(0, 1.3, 0), Palette.Green, nil, decor, 0)
+	end
 end
 
 local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Instance): PlotParts
-	local plotX = (index - (PLOT_COUNT + 1) / 2) * PLOT_SPACING
+	local center = PLOT_CENTERS[index]
+	local facing = PLOT_FACINGS[index]
 	local accent = PlotAccents[((index - 1) % #PlotAccents) + 1]
+	local function zAt(offset: number): number
+		return center.Z + facing * offset
+	end
 
 	local model = Instance.new("Folder")
 	model.Name = `Plot_{index}`
 	model.Parent = plotFolder
 
-	block("Platform", Vector3.new(28, 0.4, 24), Vector3.new(plotX, 0.2, -1), Palette.Stone, nil, model)
-	block("PlatformTrimFront", Vector3.new(28, 0.14, 0.4), Vector3.new(plotX, 0.45, 11), accent, nil, model)
-	block("PlatformTrimLeft", Vector3.new(0.4, 0.14, 24), Vector3.new(plotX - 14, 0.45, -1), accent, nil, model)
-	block("PlatformTrimRight", Vector3.new(0.4, 0.14, 24), Vector3.new(plotX + 14, 0.45, -1), accent, nil, model)
+	-- Reserved expansion land: boundary lines and corner posts only.
+	block(
+		"ReserveFront",
+		Vector3.new(LEVEL3_SIZE.X, 0.06, 0.22),
+		Vector3.new(center.X, 0.3, zAt(LEVEL3_SIZE.Y / 2)),
+		accent,
+		nil,
+		model,
+		0.35
+	).CanCollide =
+		false
+	block(
+		"ReserveBack",
+		Vector3.new(LEVEL3_SIZE.X, 0.06, 0.22),
+		Vector3.new(center.X, 0.3, zAt(-LEVEL3_SIZE.Y / 2)),
+		accent,
+		nil,
+		model,
+		0.35
+	).CanCollide =
+		false
+	block(
+		"ReserveLeft",
+		Vector3.new(0.22, 0.06, LEVEL3_SIZE.Y),
+		Vector3.new(center.X - LEVEL3_SIZE.X / 2, 0.3, center.Z),
+		accent,
+		nil,
+		model,
+		0.35
+	).CanCollide =
+		false
+	block(
+		"ReserveRight",
+		Vector3.new(0.22, 0.06, LEVEL3_SIZE.Y),
+		Vector3.new(center.X + LEVEL3_SIZE.X / 2, 0.3, center.Z),
+		accent,
+		nil,
+		model,
+		0.35
+	).CanCollide =
+		false
 
-	block("BackWall", Vector3.new(20, 7, 1), Vector3.new(plotX, 3.7, -9), Palette.Pavement, nil, model)
-	block("LeftWall", Vector3.new(1, 6, 15), Vector3.new(plotX - 9.5, 3, -2), Palette.Pavement, nil, model)
-	block("RightWall", Vector3.new(1, 6, 15), Vector3.new(plotX + 9.5, 3, -2), Palette.Pavement, nil, model)
+	for corner = 1, 4 do
+		local cornerX = center.X + (if corner % 2 == 1 then -1 else 1) * LEVEL3_SIZE.X / 2
+		local cornerZ = center.Z + (if corner <= 2 then -1 else 1) * LEVEL3_SIZE.Y / 2
+		block(
+			`ReservePost_{corner}`,
+			Vector3.new(0.4, 0.9, 0.4),
+			Vector3.new(cornerX, 0.75, cornerZ),
+			Palette.Charcoal,
+			nil,
+			model
+		)
+	end
+
+	-- Level 1 starter footprint.
+	block(
+		"StarterPad",
+		Vector3.new(STARTER_SIZE.X, 0.35, STARTER_SIZE.Y),
+		Vector3.new(center.X, 0.28, zAt(-2)),
+		Palette.ConcreteWhite,
+		nil,
+		model
+	)
+
+	block(
+		"BackWall",
+		Vector3.new(STARTER_SIZE.X, 5, 0.7),
+		Vector3.new(center.X, 2.9, zAt(-9)),
+		Palette.ConcreteWhite,
+		nil,
+		model
+	)
+	block(
+		"SideWallLeft",
+		Vector3.new(0.7, 5, STARTER_SIZE.Y),
+		Vector3.new(center.X - 9, 2.9, zAt(-2)),
+		Palette.ConcreteWhite,
+		nil,
+		model
+	)
+	block(
+		"SideWallRight",
+		Vector3.new(0.7, 5, STARTER_SIZE.Y),
+		Vector3.new(center.X + 9, 2.9, zAt(-2)),
+		Palette.ConcreteWhite,
+		nil,
+		model
+	)
 
 	for windowIndex = 1, 3 do
-		local windowX = plotX - 6.4 + (windowIndex - 1) * 6.4
+		local windowX = center.X - 5.6 + (windowIndex - 1) * 5.6
 		block(
 			`Window_{windowIndex}`,
-			Vector3.new(4.5, 2.6, 0.16),
-			Vector3.new(windowX, 4.3, -8.42),
+			Vector3.new(3.8, 2.3, 0.14),
+			Vector3.new(windowX, 3.2, zAt(-8.6)),
 			Palette.Glass,
 			Enum.Material.Glass,
 			model,
@@ -463,70 +481,39 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		)
 		block(
 			`WindowFrame_{windowIndex}`,
-			Vector3.new(4.8, 0.22, 0.24),
-			Vector3.new(windowX, 5.7, -8.4),
+			Vector3.new(4, 0.16, 0.2),
+			Vector3.new(windowX, 4.4, zAt(-8.5)),
 			accent,
 			nil,
 			model
 		)
 	end
 
-	for windowIndex = 1, 3 do
-		local windowX = plotX - 6.4 + (windowIndex - 1) * 6.4
-		for mullion = 1, 2 do
-			block(
-				`WindowMullion_{windowIndex}_{mullion}`,
-				Vector3.new(0.16, 2.6, 0.2),
-				Vector3.new(windowX - 1.1 + (mullion - 1) * 2.2, 4.3, -8.3),
-				accent,
-				nil,
-				model
-			)
-		end
-	end
-
-	block("Door", Vector3.new(3, 3.2, 0.24), Vector3.new(plotX, 1.9, -8.4), Palette.Cocoa, nil, model)
-	orb("DoorHandle", 0.3, Vector3.new(plotX + 1, 2, -8.1), Palette.FlowerGold, Enum.Material.Neon, model, 0)
+	block("Door", Vector3.new(2.6, 3.2, 0.2), Vector3.new(center.X, 2, zAt(-8.55)), Palette.Charcoal, nil, model)
 	block(
 		"DoorGlass",
-		Vector3.new(2.1, 1.7, 0.14),
-		Vector3.new(plotX, 2.3, -8.24),
+		Vector3.new(1.9, 1.8, 0.12),
+		Vector3.new(center.X, 2.3, zAt(-8.4)),
 		Palette.Glass,
 		Enum.Material.Glass,
 		model,
 		0.4
 	)
 
-	for stripe = 1, 6 do
-		local stripeX = plotX - 8.75 + (stripe - 1) * 3.5
-		block(
-			`Awning_{stripe}`,
-			Vector3.new(3.4, 0.35, 3.2),
-			Vector3.new(stripeX, 6.8, -6.6),
-			if stripe % 2 == 0 then Palette.Cream else accent,
-			nil,
-			model
-		)
-	end
+	block("Canopy", Vector3.new(20, 0.45, 11), Vector3.new(center.X, 5.7, zAt(-3)), Palette.ConcreteLight, nil, model)
+	block("CanopyTrim", Vector3.new(20.4, 0.3, 0.25), Vector3.new(center.X, 5.5, zAt(2.4)), accent, nil, model)
 
-	for scallop = 1, 6 do
-		orb(
-			`AwningScallop_{scallop}`,
-			0.8,
-			Vector3.new(plotX - 8.75 + (scallop - 1) * 3.5, 6.4, -5),
-			if scallop % 2 == 0 then Palette.Cream else accent,
-			nil,
-			model,
-			0
-		)
-	end
-
-	block("Roof", Vector3.new(22, 0.5, 11), Vector3.new(plotX, 7.5, -4.5), accent, nil, model).Transparency = 0.05
-
-	local sign = block("SignBoard", Vector3.new(9, 2, 0.3), Vector3.new(plotX, 9, -8.7), Palette.Cocoa, nil, model)
+	local sign = block(
+		"SignBoard",
+		Vector3.new(7.5, 1.7, 0.25),
+		Vector3.new(center.X, 6.9, zAt(-9.5)),
+		Palette.Charcoal,
+		nil,
+		model
+	)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "OwnerSign"
-	billboard.Size = UDim2.fromOffset(460, 100)
+	billboard.Size = UDim2.fromOffset(420, 96)
 	billboard.MaxDistance = 180
 	billboard.AlwaysOnTop = true
 	billboard.Parent = sign
@@ -535,51 +522,38 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	signLabel.Name = "OwnerLabel"
 	signLabel.Size = UDim2.fromScale(1, 1)
 	signLabel.BackgroundTransparency = 1
-	signLabel.TextColor3 = Palette.Cream
+	signLabel.TextColor3 = Palette.ConcreteWhite
 	signLabel.Font = Enum.Font.GothamBold
 	signLabel.TextScaled = true
 	signLabel.Text = `Plot {index} — Open`
 	signLabel.Parent = billboard
 
-	block("Counter", Vector3.new(14, 1.2, 2), Vector3.new(plotX, 1, -5.5), accent, nil, model)
-	block("CounterTop", Vector3.new(14.4, 0.2, 2.4), Vector3.new(plotX, 1.7, -5.5), Palette.Cream, nil, model)
-
-	block("Patio", Vector3.new(22, 0.06, 10), Vector3.new(plotX, 0.46, 5), Palette.Pavement, nil, model).CanCollide =
-		false
-	block("PatioEdge", Vector3.new(22, 0.12, 0.3), Vector3.new(plotX, 0.5, 10), accent, nil, model)
-
+	block("Counter", Vector3.new(10, 1, 1.8), Vector3.new(center.X, 1, zAt(1)), Palette.Wood, Enum.Material.Wood, model)
 	block(
-		"MenuPost",
-		Vector3.new(0.3, 3, 0.3),
-		Vector3.new(plotX + 9.5, 2.1, 3.5),
-		Palette.Metal,
-		Enum.Material.Metal,
+		"CounterTop",
+		Vector3.new(10.4, 0.18, 2.1),
+		Vector3.new(center.X, 1.6, zAt(1)),
+		Palette.ConcreteWhite,
+		nil,
 		model
 	)
-	block("MenuBoard", Vector3.new(2.6, 1.8, 0.22), Vector3.new(plotX + 9.5, 4, 3.5), Palette.Cocoa, nil, model)
-	block("MenuStrip", Vector3.new(2.2, 0.12, 0.24), Vector3.new(plotX + 9.5, 4.4, 3.4), accent, nil, model)
-
-	for hedge = 1, 4 do
-		orb(`Hedge_{hedge}`, 1.4, Vector3.new(plotX - 9 + (hedge - 1) * 6, 0.9, 10.4), Palette.LeafDark, nil, model, 0)
-	end
 
 	local station = block(
 		"GrillStation",
-		Vector3.new(3.2, 2, 2.8),
-		Vector3.new(plotX + 7, 1.2, -4),
-		Palette.Station,
+		Vector3.new(2.8, 1.8, 2.4),
+		Vector3.new(center.X + 6, 1.25, zAt(-1)),
+		Palette.Charcoal,
 		Enum.Material.Metal,
 		model
 	)
 	block(
 		"GrillTop",
-		Vector3.new(3.4, 0.16, 3),
-		Vector3.new(plotX + 7, 2.28, -4),
-		Palette.FlowerGold,
-		Enum.Material.Neon,
+		Vector3.new(3, 0.12, 2.6),
+		Vector3.new(center.X + 6, 2.2, zAt(-1)),
+		Palette.ConcreteDark,
+		Enum.Material.Metal,
 		model
 	)
-	orb("GrillFlame", 1.2, Vector3.new(plotX + 7, 2.9, -4), Palette.FlowerPink, Enum.Material.Neon, model, 0)
 	local cookPrompt = Instance.new("ProximityPrompt")
 	cookPrompt.Name = "CookPrompt"
 	cookPrompt.ActionText = "Cook Burger"
@@ -590,9 +564,15 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	cookPrompt.RequiresLineOfSight = false
 	cookPrompt.Parent = station
 
-	local upgradeStand =
-		block("UpgradeStand", Vector3.new(2.6, 2, 2.6), Vector3.new(plotX - 7, 1.2, -4), Palette.FlowerGold, nil, model)
-	orb("UpgradeOrb", 1.3, Vector3.new(plotX - 7, 2.5, -4), Palette.WarmLight, Enum.Material.Neon, model, 0)
+	local upgradeStand = block(
+		"UpgradeStand",
+		Vector3.new(2.2, 1.8, 2.2),
+		Vector3.new(center.X - 6, 1.25, zAt(-1)),
+		Palette.Wood,
+		Enum.Material.Wood,
+		model
+	)
+	block("UpgradeStandTop", Vector3.new(2.4, 0.14, 2.4), Vector3.new(center.X - 6, 2.2, zAt(-1)), accent, nil, model)
 	local upgradePrompt = Instance.new("ProximityPrompt")
 	upgradePrompt.Name = "UpgradePrompt"
 	upgradePrompt.ActionText = "Upgrade Restaurant"
@@ -604,63 +584,54 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 	upgradePrompt.Parent = upgradeStand
 
 	for tableIndex = 1, 2 do
-		local tableX = plotX + (if tableIndex == 1 then -4 else 4)
+		local tableX = center.X + (if tableIndex == 1 then -3.5 else 3.5)
 		block(
 			`TableTop_{tableIndex}`,
-			Vector3.new(3.4, 0.2, 3.4),
-			Vector3.new(tableX, 1.2, 2),
+			Vector3.new(2.6, 0.18, 2.6),
+			Vector3.new(tableX, 1.15, zAt(5)),
 			Palette.Wood,
 			Enum.Material.Wood,
 			model
 		)
 		block(
 			`TableLeg_{tableIndex}`,
-			Vector3.new(0.6, 1.1, 0.6),
-			Vector3.new(tableX, 0.55, 2),
-			Palette.Wood,
-			Enum.Material.Wood,
-			model
-		)
-		block(`ChairFront_{tableIndex}`, Vector3.new(1.4, 0.9, 1.4), Vector3.new(tableX, 0.6, 4.6), accent, nil, model)
-		block(`ChairBack_{tableIndex}`, Vector3.new(1.4, 0.9, 1.4), Vector3.new(tableX, 0.6, -0.6), accent, nil, model)
-		block(
-			`ChairRest_{tableIndex}_A`,
-			Vector3.new(1.4, 0.8, 0.2),
-			Vector3.new(tableX, 1.2, 5.15),
-			accent,
+			Vector3.new(0.4, 1.05, 0.4),
+			Vector3.new(tableX, 0.55, zAt(5)),
+			Palette.Charcoal,
 			nil,
 			model
 		)
-		block(
-			`ChairRest_{tableIndex}_B`,
-			Vector3.new(1.4, 0.8, 0.2),
-			Vector3.new(tableX, 1.2, -1.25),
-			accent,
-			nil,
-			model
-		)
+		block(`ChairA_{tableIndex}`, Vector3.new(1, 0.8, 1), Vector3.new(tableX, 0.6, zAt(7.2)), accent, nil, model)
+		block(`ChairB_{tableIndex}`, Vector3.new(1, 0.8, 1), Vector3.new(tableX, 0.6, zAt(2.8)), accent, nil, model)
 	end
 
-	for planterIndex = 1, 2 do
-		local planterX = plotX + (if planterIndex == 1 then -11 else 11)
-		block(
-			`Planter_{planterIndex}`,
-			Vector3.new(1.8, 1, 1.8),
-			Vector3.new(planterX, 0.8, 2),
-			Palette.Wood,
-			Enum.Material.Wood,
-			model
-		)
-		orb(`PlanterBush_{planterIndex}`, 2, Vector3.new(planterX, 1.9, 2), Palette.LeafLight, nil, model, 0)
-	end
+	block(
+		"FrontPlanterLeft",
+		Vector3.new(1.6, 0.8, 1.6),
+		Vector3.new(center.X - 8.5, 0.65, zAt(3)),
+		Palette.ConcreteLight,
+		nil,
+		model
+	)
+	block(
+		"FrontPlanterRight",
+		Vector3.new(1.6, 0.8, 1.6),
+		Vector3.new(center.X + 8.5, 0.65, zAt(3)),
+		Palette.ConcreteLight,
+		nil,
+		model
+	)
+	orb("FrontBushLeft", 1.5, Vector3.new(center.X - 8.5, 1.4, zAt(3)), Palette.Green, nil, model, 0)
+	orb("FrontBushRight", 1.5, Vector3.new(center.X + 8.5, 1.4, zAt(3)), Palette.Green, nil, model, 0)
 
-	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.7, 24, Vector3.new(plotX, 5.2, -5), model)
+	addLight(`RestaurantLight_{index}`, Palette.WarmLight, 0.55, 20, Vector3.new(center.X, 4.8, zAt(-2)), model)
 
-	local waiting = Vector3.new(plotX, 0.3, 6)
-	block("WaitingSpot", Vector3.new(2.4, 0.08, 2.4), waiting, Palette.FlowerGold, nil, model, 0.55).CanCollide = false
+	local waiting = Vector3.new(center.X, 0.3, zAt(9))
+	block("WaitingSpot", Vector3.new(2.2, 0.06, 2.2), waiting, accent, nil, model, 0.55).CanCollide = false
 
-	local spawn = Vector3.new(plotX, 0.3, 26)
-	block(`Spawn_{index}`, Vector3.new(2.4, 0.08, 2.4), spawn, accent, nil, spawnFolder, 0.5).CanCollide = false
+	local spawn = Vector3.new(center.X, 0.3, zAt(26))
+	block(`Spawn_{index}`, Vector3.new(2.2, 0.06, 2.2), spawn, Palette.ConcreteWhite, nil, spawnFolder, 0.5).CanCollide =
+		false
 
 	return {
 		model = model,
@@ -671,7 +642,9 @@ local function buildPlot(index: number, plotFolder: Instance, spawnFolder: Insta
 		signLabel = signLabel,
 		waiting = waiting,
 		spawn = spawn,
-		exit = Vector3.new(plotX, 0.3, 18),
+		exit = Vector3.new(center.X, 0.3, zAt(16)),
+		center = center,
+		facing = facing,
 	}
 end
 
@@ -691,6 +664,7 @@ function EnvironmentBuilder.Build()
 	local plotFolder = ensureFolder("RestaurantPlots", workspace)
 	local spawnFolder = ensureFolder("CustomerSpawns", workspace)
 
+	buildRoads(decor)
 	buildPlaza(decor)
 
 	for index = 1, PLOT_COUNT do
@@ -703,20 +677,20 @@ function EnvironmentBuilder.Build()
 		spawnLocation.Name = "SpawnLocation"
 		spawnLocation.Parent = workspace
 	end
-	spawnLocation.Position = Vector3.new(0, 1, 38)
+	spawnLocation.Position = Vector3.new(0, 1, 24)
 	spawnLocation.Neutral = true
 	spawnLocation.Enabled = true
 
 	local lighting = game:GetService("Lighting")
-	lighting.Ambient = Color3.fromRGB(100, 96, 92)
-	lighting.OutdoorAmbient = Color3.fromRGB(202, 206, 214)
-	lighting.Brightness = 1.25
-	lighting.ClockTime = 14.5
+	lighting.Ambient = Color3.fromRGB(108, 112, 116)
+	lighting.OutdoorAmbient = Color3.fromRGB(204, 210, 216)
+	lighting.Brightness = 1.15
+	lighting.ClockTime = 13.5
 end
 
 function EnvironmentBuilder.GetPlotPosition(index: number): Vector3
 	local plot = _plots[index]
-	return if plot then Vector3.new(plot.station.Position.X, 0, 0) else Vector3.zero
+	return if plot then Vector3.new(plot.center.X, 0, plot.center.Z) else Vector3.zero
 end
 
 function EnvironmentBuilder.GetPlot(index: number): PlotParts?
@@ -749,59 +723,119 @@ function EnvironmentBuilder.ApplyUpgrade(index: number, level: number)
 		end
 	end
 
-	local plotX = plot.station.Position.X
+	local center = plot.center
+	local facing = plot.facing
 	local accent = PlotAccents[((index - 1) % #PlotAccents) + 1]
+	local function zAt(offset: number): number
+		return center.Z + facing * offset
+	end
 
+	-- Level 2 fills part of the reserved level-2 footprint.
 	block(
-		"Upgrade_NeonTrim",
-		Vector3.new(21, 0.2, 0.2),
-		Vector3.new(plotX, 7.15, -8.7),
-		accent,
-		Enum.Material.Neon,
+		"Upgrade_AnnexLeft",
+		Vector3.new(10, 4.2, 10),
+		Vector3.new(center.X - 10, 2.4, zAt(-5)),
+		Palette.ConcreteWhite,
+		nil,
 		plot.model
 	)
-	addLight("Upgrade_WarmLight", Palette.WarmLight, 0.5, 18, Vector3.new(plotX, 6.2, -6), plot.model)
+	block(
+		"Upgrade_AnnexRoof",
+		Vector3.new(11, 0.3, 11),
+		Vector3.new(center.X - 10, 4.7, zAt(-5)),
+		accent,
+		nil,
+		plot.model
+	)
+	block(
+		"Upgrade_AnnexWindow",
+		Vector3.new(5, 1.8, 0.14),
+		Vector3.new(center.X - 10, 2.8, zAt(0.2)),
+		Palette.Glass,
+		Enum.Material.Glass,
+		plot.model,
+		0.45
+	)
 
-	for lightIndex = 1, 3 do
-		orb(
-			`Upgrade_StringLight_{lightIndex}`,
-			0.6,
-			Vector3.new(plotX - 5 + (lightIndex - 1) * 5, 6.2, -5),
-			Palette.WarmLight,
-			Enum.Material.Neon,
-			plot.model,
-			0
+	for seat = 1, 2 do
+		block(
+			`Upgrade_Table_{seat}`,
+			Vector3.new(2.2, 0.18, 2.2),
+			Vector3.new(center.X - 9 + (seat - 1) * 4, 1.1, zAt(8)),
+			Palette.Wood,
+			Enum.Material.Wood,
+			plot.model
 		)
 	end
 
 	block(
 		"Upgrade_Planter",
-		Vector3.new(2, 1.1, 2),
-		Vector3.new(plotX, 0.9, 8.4),
-		Palette.Wood,
-		Enum.Material.Wood,
+		Vector3.new(2, 0.8, 2),
+		Vector3.new(center.X, 0.65, zAt(13)),
+		Palette.ConcreteLight,
+		nil,
 		plot.model
 	)
-	orb("Upgrade_PlanterBush", 2.2, Vector3.new(plotX, 2, 8.4), Palette.LeafLight, nil, plot.model, 0)
+	orb("Upgrade_Bush", 1.8, Vector3.new(center.X, 1.5, zAt(13)), Palette.Green, nil, plot.model, 0)
+	addLight("Upgrade_Light", Palette.WarmLight, 0.4, 18, Vector3.new(center.X - 10, 4.2, zAt(-3)), plot.model)
 
 	if level >= 3 then
 		block(
-			"Upgrade_SignPanel",
-			Vector3.new(11, 2.6, 0.2),
-			Vector3.new(plotX, 9, -8.85),
-			accent,
-			Enum.Material.Neon,
+			"Upgrade_PremiumAnnex",
+			Vector3.new(12, 5, 11),
+			Vector3.new(center.X + 11, 2.8, zAt(-5)),
+			Palette.ConcreteWhite,
+			nil,
 			plot.model
 		)
 		block(
-			"Upgrade_RoofTrim",
-			Vector3.new(23, 0.18, 0.2),
-			Vector3.new(plotX, 7.8, -8.8),
-			Palette.FlowerGold,
-			Enum.Material.Neon,
+			"Upgrade_PremiumRoof",
+			Vector3.new(13, 0.35, 12),
+			Vector3.new(center.X + 11, 5.5, zAt(-5)),
+			Palette.ConcreteLight,
+			nil,
 			plot.model
 		)
-		orb("Upgrade_RoofGem", 2, Vector3.new(plotX, 8.4, -4.5), accent, Enum.Material.Neon, plot.model, 0)
+		block(
+			"Upgrade_PremiumCanopy",
+			Vector3.new(LEVEL2_SIZE.X, 0.35, 16),
+			Vector3.new(center.X, 5.4, zAt(5)),
+			accent,
+			nil,
+			plot.model
+		)
+
+		for seat = 1, 4 do
+			block(
+				`Upgrade_PremiumSeat_{seat}`,
+				Vector3.new(1.8, 0.8, 1.8),
+				Vector3.new(center.X - 12 + (seat - 1) * 8, 0.7, zAt(10)),
+				Palette.Wood,
+				Enum.Material.Wood,
+				plot.model
+			)
+		end
+
+		for hedge = 1, 4 do
+			orb(
+				`Upgrade_Hedge_{hedge}`,
+				1.6,
+				Vector3.new(center.X - 15 + (hedge - 1) * 10, 0.9, zAt(16)),
+				Palette.GreenDark,
+				nil,
+				plot.model,
+				0
+			)
+		end
+
+		block(
+			"Upgrade_FeatureSign",
+			Vector3.new(8, 1.6, 0.25),
+			Vector3.new(center.X, 7.4, zAt(-9.5)),
+			accent,
+			nil,
+			plot.model
+		)
 	end
 end
 

@@ -106,3 +106,4 @@ These are declared contracts; handlers are introduced with their systems. Adding
 - [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) — phased implementation plan.
 - [Coding Standards](docs/CODING_STANDARDS.md) — naming, module shapes, validation rules.
 - [Dependencies](docs/DEPENDENCIES.md) — tools and content required for the first playable version.
+- [Map Layout](docs/MAP_LAYOUT.md) — modern district, exact plot dimensions and expansion stages.

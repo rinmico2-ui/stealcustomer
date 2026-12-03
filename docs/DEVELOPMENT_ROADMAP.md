@@ -55,6 +55,17 @@ Goal: one restaurant, one customer, one burger, one served order, real money —
 - [ ] Visual review in Roblox Studio and part-count sanity check
 - [-] Custom meshes/textures — not created; procedural primitives only
 
+## Phase 2A — Modern world & expandable plots ✅ implemented, pending Studio review
+
+- [x] Four symmetric plots around a central modern plaza (identical starting dimensions)
+- [x] Reserved level-2 (30×24) and level-3 (44×36) land per plot with boundary markers
+- [x] Level 2/3 structures added only through the existing `ApplyUpgrade` path
+- [x] Inner ring roads, outer ring roads, connectors, sidewalks and pedestrian spurs
+- [x] Modern concrete/glass/wood/landscaping palette and daytime lighting
+- [x] `docs/MAP_LAYOUT.md` with dimensions and collision analysis
+- [x] Gameplay systems, ownership, economy and UI untouched
+- [ ] Studio visual review and two-player NPC route test
+
 ## Phase 2 — Restaurant growth
 
 - [ ] Seating capacity and multiple simultaneous customers

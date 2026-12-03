@@ -101,7 +101,7 @@
       "BUILD_MARKER_V3": {
         "$className": "StringValue",
         "$properties": {
-          "Value": "StealMyCustomers v0.3 - visual redesign build"
+          "Value": "StealMyCustomers Phase 2A - modern expandable world"
         }
       }
     }
